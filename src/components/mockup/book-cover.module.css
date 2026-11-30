@@ -1,0 +1,120 @@
+/* Illustrated "listing photo": a book or notebook on a soft surface.
+   Sized in em, so the parent's font-size scales the whole illustration. */
+
+.scene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--scene);
+}
+
+.scene::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 25% 15%, rgb(255 255 255 / 0.4), transparent 55%);
+  pointer-events: none;
+}
+
+.back,
+.book {
+  grid-area: 1 / 1;
+  aspect-ratio: 3 / 4;
+  border-radius: 0.2em 0.55em 0.55em 0.2em;
+}
+
+.back {
+  width: 38%;
+  background: var(--back);
+  transform: translate(-30%, 3%) rotate(-12deg);
+  box-shadow: 0.2em 0.45em 1em rgb(0 0 0 / 0.22);
+}
+
+.book {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: 42%;
+  padding: 0.85em 0.7em 0.7em 1.15em;
+  color: #fff;
+  background: var(--cover);
+  box-shadow:
+    0.35em 0.65em 1.3em rgb(0 0 0 / 0.28),
+    inset 0.45em 0 0 rgb(0 0 0 / 0.18),
+    inset 0.6em 0 0 rgb(255 255 255 / 0.1);
+  transform: translateX(14%) rotate(6deg);
+}
+
+.title {
+  font-size: 0.95em;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.subtitle {
+  margin-top: 0.35em;
+  font-size: 0.6em;
+  line-height: 1.25;
+  opacity: 0.88;
+}
+
+.band {
+  width: 72%;
+  height: 0.42em;
+  margin-top: auto;
+  border-radius: 1em;
+  background: rgb(255 255 255 / 0.3);
+}
+
+.emblem {
+  align-self: flex-end;
+  width: 1.45em;
+  height: 1.45em;
+  margin-top: 0.45em;
+  border: 0.14em solid rgb(255 255 255 / 0.6);
+  border-radius: 50%;
+}
+
+/* Spiral notebook variant */
+.notebook {
+  padding-left: 1.45em;
+  border-radius: 0.4em;
+  transform: rotate(-5deg);
+}
+
+.notebook::before {
+  content: "";
+  position: absolute;
+  top: 0.55em;
+  bottom: 0.55em;
+  left: 0.32em;
+  width: 0.55em;
+  background: radial-gradient(circle, #eef0f2 0.17em, transparent 0.19em) 0 0 / 0.55em 0.78em repeat-y;
+}
+
+.label {
+  display: flex;
+  flex-direction: column;
+  margin-top: 0.15em;
+  padding: 0.35em 0.4em 0.45em;
+  border-radius: 0.22em;
+  color: #1f2937;
+  background: #fffdf6;
+}
+
+.lines {
+  display: grid;
+  gap: 0.32em;
+  margin-top: auto;
+}
+
+.lines span {
+  height: 0.13em;
+  border-radius: 1em;
+  background: rgb(255 255 255 / 0.45);
+}

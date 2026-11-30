@@ -1,0 +1,331 @@
+@import "tailwindcss";
+
+/* dark: utilities follow the data-theme attribute that the inline script in layout.tsx sets before paint. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ─────────────────────────────────────────────────────────────
+   Design tokens
+   KitabMandi green (#1B5E20) and saffron (#FF7A00) from the app's
+   AppColors, on warm "paper" in light mode and a deep green-black
+   "night library" in dark mode. The theme comes from <html data-theme>:
+   the visitor's choice, or the OS setting until they make one.
+   ───────────────────────────────────────────────────────────── */
+:root {
+  color-scheme: light;
+  --bg: #fbf8f2;
+  --surface: #ffffff;
+  --surface-muted: #f5f0e6;
+  --fg: #0f1f17;
+  --fg-muted: #4d5b53;
+  --fg-subtle: #5e6b63;
+  --border: #e8e1d3;
+  --border-strong: #d6ccb9;
+  --primary: #1b5e20;
+  --primary-hover: #154a19;
+  --primary-fg: #ffffff;
+  --primary-soft: #e4efe2;
+  --primary-soft-fg: #1b5e20;
+  --accent: #ff7a00;
+  --accent-strong: #b54a00;
+  --accent-soft: #ffead5;
+  --highlight: rgb(255 160 64 / 0.45);
+  --ring: #e8770e;
+  --deep: #0e3f1e;
+  --deep-fg: #f4f0e6;
+  --deep-muted: #bfd3c3;
+  --dot: rgb(15 31 23 / 0.1);
+  --shadow-rgb: 34 46 30;
+  --header-h: 4.25rem;
+
+  /* Font stacks. Headings use Fraunces in English; the logo always does (font-brand). */
+  --font-body: var(--font-poppins);
+  --font-heading: var(--font-fraunces-rupee), var(--font-fraunces);
+}
+
+/* Poppins Devanagari (SIL OFL, src/assets/fonts/OFL-Poppins.txt), Devanagari characters only.
+   Preloaded by the Hindi pages (app/[lang]/layout.tsx); English pages never request it. */
+@font-face {
+  font-family: "Poppins Devanagari";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/poppins-devanagari-400.woff2") format("woff2");
+  unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+25CC, U+A830-A839, U+A8E0-A8FF;
+}
+@font-face {
+  font-family: "Poppins Devanagari";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/poppins-devanagari-600.woff2") format("woff2");
+  unicode-range: U+0900-097F, U+1CD0-1CF9, U+200C-200D, U+20A8, U+25CC, U+A830-A839, U+A8E0-A8FF;
+}
+
+/* Hindi pages: Poppins Devanagari (the app's Hindi font) for every heading and paragraph,
+   with Poppins Latin for the Latin words, digits and ₹ inside them. */
+:root:lang(hi) {
+  --font-body: "Poppins Devanagari", var(--font-poppins);
+  --font-heading: "Poppins Devanagari", var(--font-poppins);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #09110d;
+  --surface: #101b15;
+  --surface-muted: #0d1712;
+  --fg: #eaf0eb;
+  --fg-muted: #a9b7ae;
+  --fg-subtle: #8f9e95;
+  --border: #1f2e25;
+  --border-strong: #2c3f33;
+  --primary: #6bc070;
+  --primary-hover: #86d08a;
+  --primary-fg: #06210b;
+  --primary-soft: rgb(107 192 112 / 0.13);
+  --primary-soft-fg: #93d697;
+  --accent: #ffa040;
+  --accent-strong: #ffb35e;
+  --accent-soft: rgb(255 160 64 / 0.13);
+  --highlight: rgb(255 122 0 / 0.32);
+  --ring: #ffa040;
+  --deep: #0b2a15;
+  --deep-fg: #eef3ec;
+  --deep-muted: #a9c2ae;
+  --dot: rgb(234 240 235 / 0.07);
+  --shadow-rgb: 0 0 0;
+}
+
+@theme inline {
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+  --font-brand: var(--font-fraunces);
+
+  --color-background: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-foreground: var(--fg);
+  --color-muted: var(--fg-muted);
+  --color-subtle: var(--fg-subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-fg);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-fg);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-ring: var(--ring);
+  --color-deep: var(--deep);
+  --color-deep-foreground: var(--deep-fg);
+  --color-deep-muted: var(--deep-muted);
+
+  --shadow-card: 0 1px 2px rgb(var(--shadow-rgb) / 0.05), 0 2px 8px -2px rgb(var(--shadow-rgb) / 0.07);
+  --shadow-elevated: 0 28px 56px -24px rgb(var(--shadow-rgb) / 0.32), 0 3px 8px rgb(var(--shadow-rgb) / 0.06);
+  --shadow-float: 0 18px 40px -14px rgb(var(--shadow-rgb) / 0.3), 0 2px 6px rgb(var(--shadow-rgb) / 0.08);
+}
+
+@theme {
+  --breakpoint-xs: 30rem;
+
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-float-delayed: float 8s ease-in-out -3s infinite;
+  --animate-rise: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-pop: pop 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-attention: attention 2.4s cubic-bezier(0, 0, 0.2, 1) 1.6s 3 both;
+
+  @keyframes float {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-10px);
+    }
+  }
+  /* Transform only, so above-the-fold text is painted immediately (no LCP delay). */
+  @keyframes rise {
+    from {
+      transform: translateY(14px);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes attention {
+    0% {
+      transform: scale(1);
+      opacity: 0.5;
+    }
+    80%,
+    100% {
+      transform: scale(1.8);
+      opacity: 0;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+/* ───────────── Base ───────────── */
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Keep in-page anchors clear of the sticky header. */
+  [id] {
+    scroll-margin-top: calc(var(--header-h) + 1.25rem);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background-color: var(--highlight);
+    color: inherit;
+  }
+
+  summary {
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* ───────────── Hindi (Devanagari) typography ─────────────
+   Unlayered, so these win over the Tailwind utilities on the same elements.
+   Letter-spacing breaks the headline stroke (shirorekha) that joins Devanagari letters,
+   and vowel signs above and below the letters need taller lines than Latin text. */
+:lang(hi) {
+  letter-spacing: normal;
+}
+:root:lang(hi) :is(h1, h2) {
+  line-height: 1.3;
+}
+:root:lang(hi) .marker {
+  background-position: 0 80%;
+}
+
+/* ───────────── Brand motifs ───────────── */
+
+/* Highlighter stroke behind key words — a nod to marked-up textbooks. Wraps cleanly across lines. */
+@utility marker {
+  background-image: linear-gradient(
+    100deg,
+    transparent 0.2em,
+    var(--highlight) 0.32em,
+    var(--highlight) calc(100% - 0.28em),
+    transparent calc(100% - 0.12em)
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 0.46em;
+  background-position: 0 86%;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding-inline: 0.04em;
+}
+
+/* Notebook dot grid. */
+@utility bg-dots {
+  background-image: radial-gradient(var(--dot) 1.1px, transparent 1.2px);
+  background-size: 22px 22px;
+}
+
+/* Market-stall awning from the logo: green/saffron stripes ending in scallops. */
+@utility awning {
+  --awning-stripe: 28px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    #1b5e20 0 var(--awning-stripe),
+    #ff8f1f var(--awning-stripe) calc(2 * var(--awning-stripe))
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--awning-stripe) / 2) no-repeat,
+    radial-gradient(calc(var(--awning-stripe) / 2) at 50% 0, #000 96%, transparent 100%) bottom /
+      var(--awning-stripe) calc(var(--awning-stripe) / 2) repeat-x;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--awning-stripe) / 2) no-repeat,
+    radial-gradient(calc(var(--awning-stripe) / 2) at 50% 0, #000 96%, transparent 100%) bottom /
+      var(--awning-stripe) calc(var(--awning-stripe) / 2) repeat-x;
+}
+
+/* ───────────── Motion ───────────── */
+
+/* Scroll reveal: only elements below the fold at load get hidden (by <RevealObserver/>),
+   so content stays visible without JavaScript. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal-pending] {
+    opacity: 0;
+    transform: translateY(22px);
+    transition:
+      opacity 0.75s cubic-bezier(0.2, 0.7, 0.2, 1),
+      transform 0.75s cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+  [data-reveal-pending][data-revealed] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Sticky header gains a shadow once the page scrolls (scroll-driven, no JS). */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .site-header {
+      animation: header-elevate linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 96px;
+    }
+  }
+}
+@supports not (animation-timeline: scroll()) {
+  .site-header {
+    border-bottom-color: var(--border);
+  }
+}
+@keyframes header-elevate {
+  to {
+    box-shadow: 0 10px 30px -18px rgb(var(--shadow-rgb) / 0.35);
+    border-bottom-color: var(--border);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

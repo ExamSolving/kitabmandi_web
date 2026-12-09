@@ -37,7 +37,7 @@ export const siteConfig = {
      * WhatsApp number from the app's Help screen, digits only with country code.
      * Powers the header button, the floating chat button and the footer link. Set to null to hide them all.
      */
-    whatsapp: "916306937005" as string | null,
+    whatsapp: "916301995727" as string | null,
   },
 
   legal: {
@@ -54,7 +54,15 @@ export const siteConfig = {
   },
 } as const;
 
-export type PlayStoreMedium = "header" | "mobile-menu" | "hero" | "steps" | "download" | "qr" | "cta" | "footer";
+export type PlayStoreMedium =
+  | "header"
+  | "mobile-menu"
+  | "hero"
+  | "steps"
+  | "download"
+  | "qr"
+  | "cta"
+  | "footer";
 
 /**
  * Google Play link tagged with an install referrer, so installs from each
@@ -63,15 +71,25 @@ export type PlayStoreMedium = "header" | "mobile-menu" | "hero" | "steps" | "dow
  */
 export function playStoreHref(medium: PlayStoreMedium): string {
   const url = new URL(siteConfig.playStore.url);
-  url.searchParams.set("referrer", new URLSearchParams({ utm_source: "website", utm_medium: medium }).toString());
+  url.searchParams.set(
+    "referrer",
+    new URLSearchParams({
+      utm_source: "website",
+      utm_medium: medium,
+    }).toString(),
+  );
   return url.toString();
 }
 
 /** WhatsApp click-to-chat link, optionally with a pre-filled message. */
 export function whatsappHref(number: string, message?: string): string {
-  return message ? `https://wa.me/${number}?text=${encodeURIComponent(message)}` : `https://wa.me/${number}`;
+  return message
+    ? `https://wa.me/${number}?text=${encodeURIComponent(message)}`
+    : `https://wa.me/${number}`;
 }
 
 export function mailtoHref(email: string, subject?: string): string {
-  return subject ? `mailto:${email}?subject=${encodeURIComponent(subject)}` : `mailto:${email}`;
+  return subject
+    ? `mailto:${email}?subject=${encodeURIComponent(subject)}`
+    : `mailto:${email}`;
 }

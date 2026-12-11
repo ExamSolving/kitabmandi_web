@@ -1,0 +1,338 @@
+/**
+ * DTOs shared by the admin API (src/app/api/admin) and the admin UI (src/features/admin).
+ * Timestamps travel as ISO strings; missing values are null, never undefined.
+ */
+import type { AdminRole } from "@/server/admin/auth/roles";
+
+export type { AdminRole };
+
+export interface Page<T> {
+  items: T[];
+  nextCursor: string | null;
+  pageSize: number;
+}
+
+export interface AdminSessionInfo {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  role: AdminRole;
+  expiresAt: string;
+}
+
+/* ── Users ───────────────────────────────────────────────────────────────── */
+
+export interface AdminUser {
+  uid: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  photoUrl: string | null;
+  provider: string | null;
+  platform: string | null;
+  createdAt: string | null;
+  lastSeen: string | null;
+  isOnline: boolean;
+  /** Has a push token, so pushes reach the phone. */
+  pushEnabled: boolean;
+  hasLocation: boolean;
+  lastListingAt: string | null;
+  /** When the 7-day listing limit lets them post again; null = can post now. */
+  nextListingAllowedAt: string | null;
+  /** Disabled from the portal (sign-in blocked in Firebase Auth). */
+  adminDisabled: boolean;
+  moderationReason: string | null;
+}
+
+export interface UserSummary {
+  uid: string;
+  name: string;
+  email: string | null;
+  photoUrl: string | null;
+}
+
+export interface AdminAuthRecord {
+  uid: string;
+  email: string | null;
+  emailVerified: boolean;
+  disabled: boolean;
+  providers: string[];
+  creationTime: string | null;
+  lastSignInTime: string | null;
+  role: AdminRole | null;
+}
+
+export interface AdminUserDetail {
+  user: AdminUser;
+  auth: AdminAuthRecord | null;
+  listingCounts: Record<ListingStatus, number>;
+  listings: AdminListing[];
+  chats: AdminChat[];
+  tickets: AdminTicket[];
+}
+
+export type UserAdminAction = "disable" | "enable" | "revoke_sessions" | "reset_cooldown";
+
+/* ── Listings ────────────────────────────────────────────────────────────── */
+
+export const LISTING_STATUSES = ["active", "sold", "removed", "deleted"] as const;
+export type ListingStatus = (typeof LISTING_STATUSES)[number];
+
+export const LISTING_CONDITIONS = ["New", "Like New", "Used"] as const;
+
+/** The app's main categories, in the app's order (KitabMandi/assets/data/categories.json). */
+export const LISTING_CATEGORIES = [
+  "School Books",
+  "College Books",
+  "Competitive Exams",
+  "Notes & Study Material",
+  "Reference Books",
+  "Children's Books",
+  "Magazines",
+  "Stationery",
+  "Electronics",
+  "Others",
+] as const;
+
+export interface AdminListing {
+  id: string;
+  title: string;
+  description: string;
+  price: number;
+  category: { main: string; sub: string; child: string };
+  condition: string;
+  images: string[];
+  status: ListingStatus;
+  isSold: boolean;
+  isFeatured: boolean;
+  views: number;
+  seller: { uid: string; name: string; email: string | null };
+  location: { city: string; state: string; fullAddress: string; hasCoordinates: boolean };
+  createdAt: string | null;
+  updatedAt: string | null;
+  soldAt: string | null;
+  deletedAt: string | null;
+  moderation: { reason: string | null; by: string | null; at: string | null } | null;
+}
+
+export interface AdminListingDetail {
+  listing: AdminListing;
+  seller: AdminUser | null;
+  chats: AdminChat[];
+}
+
+export type ListingAdminAction = "feature" | "unfeature" | "remove" | "restore" | "mark_sold";
+
+/* ── Chats ───────────────────────────────────────────────────────────────── */
+
+export interface AdminChat {
+  id: string;
+  listingId: string;
+  listingTitle: string;
+  listingImage: string | null;
+  price: number | null;
+  buyerId: string;
+  sellerId: string;
+  buyer: UserSummary | null;
+  seller: UserSummary | null;
+  lastMessage: string;
+  lastSenderId: string | null;
+  lastMessageTime: string | null;
+  unreadCount: number;
+}
+
+export interface AdminChatMessage {
+  id: string;
+  senderId: string;
+  receiverId: string | null;
+  type: "text" | "image";
+  message: string;
+  imageUrl: string | null;
+  imageExpired: boolean;
+  isSeen: boolean;
+  timestamp: string | null;
+}
+
+export interface AdminChatDetail {
+  chat: AdminChat;
+  listing: AdminListing | null;
+  messages: AdminChatMessage[];
+  /** True when the conversation is longer than what was loaded. */
+  truncated: boolean;
+}
+
+/* ── Support tickets ─────────────────────────────────────────────────────── */
+
+export const TICKET_STATUSES = ["open", "in_progress", "resolved", "closed"] as const;
+export type TicketStatus = (typeof TICKET_STATUSES)[number];
+
+export interface AdminTicket {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  priority: string;
+  status: TicketStatus;
+  userId: string;
+  userEmail: string | null;
+  adminReply: string | null;
+  repliedAt: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+/* ── Help content (FAQs) ─────────────────────────────────────────────────── */
+
+export interface FaqItem {
+  id: string;
+  categoryId: string;
+  question: string;
+  answer: string;
+  order: number;
+  createdAt: string | null;
+}
+
+export interface FaqCategory {
+  id: string;
+  items: FaqItem[];
+}
+
+/* ── Notifications ───────────────────────────────────────────────────────── */
+
+export interface BroadcastRecord {
+  id: string;
+  title: string;
+  body: string;
+  audience: "all" | "user";
+  targetUid: string | null;
+  targetLabel: string | null;
+  listingId: string | null;
+  recipients: number;
+  pushSent: number;
+  pushFailed: number;
+  createdAt: string | null;
+  createdByEmail: string | null;
+}
+
+export interface BroadcastResult {
+  broadcast: BroadcastRecord;
+}
+
+/* ── App settings ────────────────────────────────────────────────────────── */
+
+export interface AppUpdateConfig {
+  exists: boolean;
+  latestVersion: string;
+  minimumVersion: string;
+  isMandatory: boolean;
+  updateMessage: string;
+  playStoreUrl: string;
+}
+
+export interface AdsParameter {
+  key: string;
+  description: string;
+  valueType: "BOOLEAN" | "NUMBER" | "STRING";
+  value: string;
+  /** True when the value comes from a condition or is not a plain default (left untouched here). */
+  conditional: boolean;
+}
+
+export interface AdsConfigInfo {
+  etag: string;
+  versionNumber: string | null;
+  updateTime: string | null;
+  updatedBy: string | null;
+  parameters: AdsParameter[];
+}
+
+/* ── Dashboard & analytics ───────────────────────────────────────────────── */
+
+export interface TimeSeriesPoint {
+  /** Bucket start (ISO). */
+  date: string;
+  value: number;
+}
+
+export interface DashboardStats {
+  generatedAt: string;
+  users: {
+    total: number;
+    newToday: number;
+    newThisWeek: number;
+    newThisMonth: number;
+    pushEnabled: number;
+    disabled: number;
+  };
+  listings: {
+    active: number;
+    sold: number;
+    removed: number;
+    deleted: number;
+    featured: number;
+    newToday: number;
+    newThisWeek: number;
+  };
+  chats: { total: number; activeThisWeek: number };
+  tickets: { open: number; inProgress: number };
+  categories: Array<{ name: string; active: number }>;
+  series: { signups: TimeSeriesPoint[]; listings: TimeSeriesPoint[] };
+  recent: { listings: AdminListing[]; users: AdminUser[]; tickets: AdminTicket[] };
+}
+
+export type AnalyticsRangeKey = "7d" | "30d" | "90d" | "year" | "custom";
+export type AnalyticsGranularity = "day" | "week" | "month";
+
+export interface AnalyticsReport {
+  generatedAt: string;
+  from: string;
+  to: string;
+  granularity: AnalyticsGranularity;
+  totals: { signups: number; listings: number; sold: number };
+  series: { signups: TimeSeriesPoint[]; listings: TimeSeriesPoint[]; sold: TimeSeriesPoint[] };
+  sellThrough: number | null;
+}
+
+/* ── Audit ───────────────────────────────────────────────────────────────── */
+
+export const AUDIT_ACTIONS = [
+  "ADMIN_LOGIN",
+  "ADMIN_LOGOUT",
+  "USER_DISABLED",
+  "USER_ENABLED",
+  "USER_SESSIONS_REVOKED",
+  "USER_COOLDOWN_RESET",
+  "USER_DELETED",
+  "LISTING_FEATURED",
+  "LISTING_UNFEATURED",
+  "LISTING_REMOVED",
+  "LISTING_RESTORED",
+  "LISTING_MARKED_SOLD",
+  "LISTING_EDITED",
+  "LISTING_DELETED",
+  "CHAT_VIEWED",
+  "CHAT_DELETED",
+  "TICKET_UPDATED",
+  "TICKET_REPLIED",
+  "FAQ_CREATED",
+  "FAQ_UPDATED",
+  "FAQ_DELETED",
+  "FAQ_CATEGORY_DELETED",
+  "NOTIFICATION_SENT",
+  "APP_CONFIG_UPDATED",
+  "ADS_CONFIG_UPDATED",
+] as const;
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+
+export interface AuditLogEntry {
+  id: string;
+  actorUid: string;
+  actorEmail: string | null;
+  actorRole: string | null;
+  action: string;
+  targetType: string;
+  targetId: string;
+  metadata: Record<string, unknown>;
+  ip: string | null;
+  createdAt: string | null;
+}

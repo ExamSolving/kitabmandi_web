@@ -37,6 +37,20 @@
   --shadow-rgb: 34 46 30;
   --header-h: 4.25rem;
 
+  /* Status colours and chart series (admin portal). Brand-matched: green, saffron, ink blue. */
+  --success: #2e7d32;
+  --success-soft: #e3f1e4;
+  --warning: #9a5800;
+  --warning-soft: #fff0da;
+  --error: #b42318;
+  --error-soft: #fdeceb;
+  --info: #1d5f8c;
+  --info-soft: #e3eff8;
+  --viz-series-1: #1b5e20;
+  --viz-series-2: #ff7a00;
+  --viz-series-3: #1d6fa5;
+  --viz-grid: #ece5d6;
+
   /* Font stacks. Headings use Fraunces in English; the logo always does (font-brand). */
   --font-body: var(--font-poppins);
   --font-heading: var(--font-fraunces-rupee), var(--font-fraunces);
@@ -93,6 +107,18 @@
   --deep-muted: #a9c2ae;
   --dot: rgb(234 240 235 / 0.07);
   --shadow-rgb: 0 0 0;
+  --success: #7fd483;
+  --success-soft: rgb(127 212 131 / 0.13);
+  --warning: #ffb35e;
+  --warning-soft: rgb(255 179 94 / 0.13);
+  --error: #ff8a80;
+  --error-soft: rgb(255 138 128 / 0.13);
+  --info: #7cc3f5;
+  --info-soft: rgb(124 195 245 / 0.13);
+  --viz-series-1: #6bc070;
+  --viz-series-2: #ffa040;
+  --viz-series-3: #7cc3f5;
+  --viz-grid: #1f2e25;
 }
 
 @theme inline {
@@ -120,6 +146,14 @@
   --color-deep: var(--deep);
   --color-deep-foreground: var(--deep-fg);
   --color-deep-muted: var(--deep-muted);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-error: var(--error);
+  --color-error-soft: var(--error-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
 
   --shadow-card: 0 1px 2px rgb(var(--shadow-rgb) / 0.05), 0 2px 8px -2px rgb(var(--shadow-rgb) / 0.07);
   --shadow-elevated: 0 28px 56px -24px rgb(var(--shadow-rgb) / 0.32), 0 3px 8px rgb(var(--shadow-rgb) / 0.06);
@@ -134,6 +168,8 @@
   --animate-rise: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-pop: pop 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-attention: attention 2.4s cubic-bezier(0, 0, 0.2, 1) 1.6s 3 both;
+  --animate-drawer-in: drawer-in 0.24s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-dialog-in: dialog-in 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 
   @keyframes float {
     0%,
@@ -168,6 +204,24 @@
     from {
       opacity: 0;
       transform: translateY(12px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes drawer-in {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: none;
+    }
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
     }
     to {
       opacity: 1;
@@ -327,5 +381,13 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* Admin portal: grid cells may shrink below their content, so long titles and ids
+   truncate instead of widening the page on phones. */
+@layer base {
+  [data-admin-shell] .grid > * {
+    min-width: 0;
   }
 }

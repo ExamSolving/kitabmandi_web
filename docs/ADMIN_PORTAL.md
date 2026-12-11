@@ -1,0 +1,224 @@
+# KitabMandi admin portal
+
+The admin portal lives at **`/admin`** on the website. Staff use it to run the marketplace: users, listings, chats, support tickets, Help Centre FAQs, push notifications, the app-update prompt and AdMob ads. It reads and writes the **same Firebase project as the app (`kitab-mandi`)**, so a change made here is what students see in the app.
+
+It uses the website's own design (Fraunces and Poppins, brand green and saffron, the awning stripe, light and dark themes) and works on phones as well as desktops.
+
+---
+
+## 1. How access is restricted
+
+Only accounts that hold a **staff role** can get in. Everyone else, including every ordinary app user, is refused.
+
+| Layer | What it does |
+| --- | --- |
+| **Staff role** | A Firebase Auth custom claim `role` = `owner`, `admin`, `moderator` or `support`. It can only be set with `scripts/set-admin-claim.mjs` (Admin SDK). There is no endpoint or screen that grants roles, and nothing in Firestore is trusted for roles. |
+| **Sign-in** | Email + password on `/admin/login` (Firebase client SDK). The ID token is sent once to `POST /api/admin/session`, which checks it with `verifyIdToken(token, checkRevoked)`, requires a sign-in from the last 5 minutes, re-reads the user from Firebase Auth and checks the role. |
+| **Session cookie** | An httpOnly, `SameSite=Strict` Firebase session cookie, `Secure` with the `__Host-` prefix in production (`__Host-km_admin_session`). JavaScript cannot read it. Lifetime: `ADMIN_SESSION_DAYS` (default 5). |
+| **Every request** | Every page and every `/api/admin/*` call re-verifies the cookie (revocation included) and re-reads the Auth user, so a **disabled account, a removed role or a revoked session is locked out at once**. Each API route also checks the permission it needs (table below). |
+| **Edge gate** | `src/proxy.ts` sends visitors without a session cookie to `/admin/login` and answers `/api/admin/*` with 401 before any page code runs. |
+| **CSRF** | Changes are accepted only as JSON from the same origin (Fetch Metadata + Origin checks). |
+| **Server-only data access** | The browser never talks to Firestore or Storage. All reads and writes go through `/api/admin/*`, which uses the Admin SDK on the server. Service-account credentials never reach the browser. |
+| **Hardening** | `/admin` and `/api/admin` send `noindex`, `Referrer-Policy: no-referrer` and a CSP that allows only Firebase sign-in and Storage images. `robots.txt` disallows `/admin` and `/api/`. |
+| **Audit log** | Every sign-in, sign-out and change (and every time someone opens a private chat) is written to `adminAuditLogs` with who, what, when and the IP address. |
+
+Signing out revokes the staff account's refresh tokens. **That also signs the same account out of the KitabMandi app**, which is one more reason to use a dedicated staff email.
+
+---
+
+## 2. One-time setup
+
+You need Node.js 20.9 or later and access to the `kitab-mandi` Firebase project.
+
+### Step 1: Install dependencies
+
+```bash
+npm install
+```
+
+The portal added `firebase`, `firebase-admin`, `zod`, `recharts`, `lucide-react` and `server-only`.
+
+### Step 2: Enable Email/Password sign-in
+
+Firebase console → **Authentication → Sign-in method → Email/Password → Enable**. If the app already offers email sign-in, this is already on.
+
+### Step 3: Create the staff account
+
+Firebase console → **Authentication → Users → Add user**. Use a dedicated email (for example `admin@yourdomain`) with a strong password.
+
+### Step 4: Register a web app and copy its config
+
+Firebase console → **Project settings → Your apps**. If there is no web app yet, click **Add app → Web**; you can skip Hosting. Then copy the config values into `.env.local`:
+
+```bash
+cp .env.example .env.local
+```
+
+`.env.example` already holds the project id, auth domain, storage bucket and sender id for `kitab-mandi`. You only need to fill in:
+
+- `NEXT_PUBLIC_FIREBASE_API_KEY`
+- `NEXT_PUBLIC_FIREBASE_APP_ID`
+
+These values are public identifiers, not secrets.
+
+### Step 5: Add the service-account key
+
+Firebase console → **Project settings → Service accounts → Generate new private key**. Then run:
+
+```bash
+node scripts/import-service-account.mjs ~/Downloads/kitab-mandi-firebase-adminsdk-xxxxx.json
+```
+
+This writes `FIREBASE_ADMIN_PROJECT_ID`, `FIREBASE_ADMIN_CLIENT_EMAIL` and `FIREBASE_ADMIN_PRIVATE_KEY` into `.env.local`. The script validates the key and never prints it.
+
+After that, **delete the JSON file or move it outside the repository.** It grants full access to the project.
+
+### Step 6: Give the account the owner role
+
+```bash
+node scripts/set-admin-claim.mjs --email admin@yourdomain
+```
+
+The role defaults to `owner`. To add other staff later:
+
+```bash
+node scripts/set-admin-claim.mjs --email helper@yourdomain --role moderator
+node scripts/set-admin-claim.mjs --email helper@yourdomain --remove     # take access away
+```
+
+### Step 7: Start the site and sign in
+
+```bash
+npm run dev
+```
+
+Open http://localhost:3000/admin and sign in.
+
+### Deploying (for example on Vercel)
+
+Add the same variables to the hosting environment:
+
+- `NEXT_PUBLIC_FIREBASE_*`
+- `FIREBASE_ADMIN_PROJECT_ID`
+- `FIREBASE_ADMIN_CLIENT_EMAIL`
+- `FIREBASE_ADMIN_PRIVATE_KEY`, pasted exactly as it appears in `.env.local`, with the `\n` sequences
+- optionally `ADMIN_SESSION_DAYS`
+
+Never give the `FIREBASE_ADMIN_*` variables a `NEXT_PUBLIC_` prefix. Without them, the public website still builds and works, and `/admin` shows a "not configured" page.
+
+If the Firebase **web** API key has HTTP-referrer restrictions in Google Cloud console, add your website's domain to them.
+
+---
+
+## 3. Roles and permissions
+
+| Page / action | Owner | Admin | Moderator | Support |
+| --- | :-: | :-: | :-: | :-: |
+| Dashboard | ✓ | ✓ | ✓ | ✓ |
+| Analytics | ✓ | ✓ | | |
+| Users: view | ✓ | ✓ | ✓ | ✓ |
+| Users: disable / enable, sign out everywhere, reset listing limit, notify | ✓ | ✓ | | |
+| Users: **delete account and all data** | ✓ | | | |
+| Listings: view | ✓ | ✓ | ✓ | ✓ |
+| Listings: feature, edit, remove / restore, mark sold | ✓ | ✓ | ✓ | |
+| Listings: delete permanently | ✓ | ✓ | | |
+| Chats: read | ✓ | ✓ | ✓ | |
+| Chats: delete | ✓ | ✓ | | |
+| Support tickets: view, reply, change status | ✓ | ✓ | ✓ | ✓ |
+| Help Centre FAQs: view | ✓ | ✓ | ✓ | ✓ |
+| Help Centre FAQs: add / edit / delete | ✓ | ✓ | | ✓ |
+| Notifications: send to everyone or one student | ✓ | ✓ | | |
+| App & ads: view | ✓ | ✓ | | |
+| App & ads: change the update prompt, publish ad settings | ✓ | | | |
+| Audit log | ✓ | ✓ | | |
+
+The sidebar only shows the pages a role can open. The API enforces the same rules, so hiding a button is never the only protection. Staff accounts cannot be disabled or deleted from the portal; manage them with the claim script.
+
+---
+
+## 4. What each page does, and what it changes
+
+| Page | Reads | Writes |
+| --- | --- | --- |
+| **Dashboard** | Count queries on `users`, `listings`, `chats` and tickets; a 30-day sign-up/listing chart; live listings per category; the latest listings, users and tickets. Cached for 60 seconds. | — |
+| **Analytics** | Sign-ups, new listings and listings marked sold per day, week or month (IST) for 7 days, 30 days, 90 days, this year or a custom range of up to 400 days. Cached for 5 minutes. | — |
+| **Users** | `users` (search by name, email, phone or uid), Firebase Auth record, the user's listings, chats and tickets. | **Disable**: Auth `disabled`, refresh tokens revoked, `users/{uid}.adminDisabled` + `moderation`, `fcmToken` removed, live listings hidden (`status: "removed"`, `moderation.auto: "seller_disabled"`). **Enable** lifts the block and brings back the listings that were hidden by it (the app saves a fresh push token the next time the student uses it). **Reset listing limit** clears `lastListingAt`. **Delete** removes listings and their photos, chats and their photos, tickets, the profile (with `wishlist` and `notifications`), avatar files and the Auth account. |
+| **Listings** | `listings` by status (Live, Sold, Removed, Deleted by seller, All), category and featured. | **Feature / unfeature** (`isFeatured`). **Remove** (`status: "removed"` plus `moderation.previousStatus` and a reason; optional notification to the seller). **Restore**. **Mark sold**. **Edit** title, description, price and condition (also updates the title and price shown in its chats). **Delete** the document and its photos. |
+| **Chats** | `chats` and the latest 300 messages. Opening a chat is recorded in the audit log. | **Delete** the chat, its messages and its photos. |
+| **Support tickets** | `help_support/tickets/items`. | `status`, `adminReply`, `repliedAt`, `repliedByEmail`. A reply on an open ticket moves it to In progress and, if chosen, notifies the student. |
+| **Help Centre FAQs** | `help_support/faq/categories/{name}/items`. | Add, edit and delete categories and questions (`question`, `answer`, `order`). Saving an item also cleans up the misspelt `uestion` / `nswer` keys some old items have. |
+| **Notifications** | `adminBroadcasts` (history). | Writes a document to each recipient's `users/{uid}/notifications` (what the app's Notifications screen shows) and sends an FCM push on the app's `kitabmandi_high` channel. With a listing id, tapping it opens that listing. Tokens that FCM reports as unregistered are removed from `users`. |
+| **App & ads** | `app_config/android`; Remote Config parameters starting with `ads_`. | Update prompt: `latest_version`, `minimum_version`, `is_mandatory`, `update_message`, `play_store_url`. Ads: publishes a new Remote Config version (etag-checked, so it refuses to overwrite someone else's newer publish). Parameters that have conditions in the console are shown read-only. |
+| **Audit log** | `adminAuditLogs`, newest first, filterable by action. | — |
+
+### Fields and collections the portal adds
+
+| Where | What |
+| --- | --- |
+| `users/{uid}.adminDisabled`, `users/{uid}.moderation` | Set when an account is disabled. |
+| `listings/{id}.status = "removed"`, `listings/{id}.moderation` | A listing taken down by staff. Restorable. |
+| `help_support/tickets/items/{id}.adminReply`, `repliedAt`, `repliedByEmail` | Staff replies. |
+| `adminAuditLogs` (new) | Audit trail. Server-only. |
+| `adminBroadcasts` (new) | Notification history. Server-only. |
+
+`firestore.rules` needs **no change**: the portal uses the Admin SDK, which bypasses rules. Keep `adminAuditLogs` and `adminBroadcasts` unmatched in the rules, so the app can never read or write them.
+
+---
+
+## 5. Firestore indexes for filtered views
+
+The **Listings** page needs composite indexes, starting with the default Live tab (`status` + `createdAt`). The app itself avoids composite indexes (it filters in Dart), so the live project may not have any of them, even though the app repository's `firestore.indexes.json` lists `status` + `createdAt`. Without one, the page shows a message with a **one-click link** that creates it (it takes a few minutes to build). To create them all at once, add these to `firestore.indexes.json` in the app repository and deploy with `firebase deploy --only firestore:indexes`:
+
+```json
+{ "collectionGroup": "listings", "queryScope": "COLLECTION", "fields": [
+  { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+{ "collectionGroup": "listings", "queryScope": "COLLECTION", "fields": [
+  { "fieldPath": "category.main", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+{ "collectionGroup": "listings", "queryScope": "COLLECTION", "fields": [
+  { "fieldPath": "isFeatured", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+{ "collectionGroup": "listings", "queryScope": "COLLECTION", "fields": [
+  { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "category.main", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+{ "collectionGroup": "listings", "queryScope": "COLLECTION", "fields": [
+  { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "isFeatured", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+{ "collectionGroup": "listings", "queryScope": "COLLECTION", "fields": [
+  { "fieldPath": "category.main", "order": "ASCENDING" }, { "fieldPath": "isFeatured", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+{ "collectionGroup": "listings", "queryScope": "COLLECTION", "fields": [
+  { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "category.main", "order": "ASCENDING" }, { "fieldPath": "isFeatured", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] }
+```
+
+The first one (`status + createdAt`) is already in the app's index file, so deploying that file creates it. The Users "Disabled" filter, ticket status filters and the audit-log action filter are filtered in memory, so they need no index.
+
+---
+
+## 6. Things to know
+
+- **Cost and scale.**
+  - Dashboard and analytics use Firestore *count* queries, which are cheap, and are cached briefly.
+  - "Send to everyone" writes one notification document per student and sends pushes in batches of 500. With many thousands of students it takes a while and counts as that many writes. The portal asks for confirmation first.
+- **Sold listings disappear.** The app's cleanup function deletes listings 7 days after they are marked sold, so "sold" counts over long ranges are lower than the real total.
+- **Users missing `createdAt`** do not appear in the default user list, which is sorted by sign-up date. Search still finds them.
+- **Remote Config.** Publishing replaces the whole template with your edits applied. If someone published from the Firebase console after you opened the page, the portal refuses to overwrite it and asks you to reload.
+- **Permissions.** The default `firebase-adminsdk` service account can do everything the portal needs. If publishing ads fails with a permission error, give that account the *Firebase Remote Config Admin* role in Google Cloud IAM.
+
+### Suggested app follow-ups (not changed by the portal)
+
+These are optional improvements in the Flutter app that would make some portal actions visible to students:
+
+1. A listing removed by staff (`status: "removed"`) can still appear in the seller's **My Ads**. A "Removed by KitabMandi" label showing `moderation.reason` would explain it.
+2. The app's ticket screen does not show `adminReply` yet. Students get the reply as a notification, but showing it on the ticket would help.
+3. The app keeps `fcmToken` after logout, so a shared phone can receive the previous user's pushes. Clearing the token on logout fixes this.
+4. A disabled account cannot sign in again. The app could show a clear "account suspended, contact support" message when sign-in fails with `user-disabled`.
+
+---
+
+## 7. Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| `/admin` says **"not configured on this server"** | `FIREBASE_ADMIN_*` are missing or still hold the placeholders. Run `node scripts/import-service-account.mjs <key.json>` and restart the server (redeploy in production). |
+| Sign-in form says Firebase web config is missing | Fill in `NEXT_PUBLIC_FIREBASE_API_KEY` and `NEXT_PUBLIC_FIREBASE_APP_ID`, then restart. `NEXT_PUBLIC_` values are built into the page, so production needs a redeploy. |
+| "This account is not authorised" | The account has no staff role. Run `scripts/set-admin-claim.mjs`, then sign in again. |
+| "Please sign in again" right after signing in | Your computer's clock is off, or the sign-in is older than 5 minutes. Sign in again. |
+| "Needs a Firestore composite index" | Click the link in the message, or add the indexes from section 5. |
+| `DECODER routines::unsupported` / invalid PEM | The private key was mangled while pasting. Re-import it with the script. |
+| Signed out of the app after using the portal | Expected: signing out of the portal (or a role change) revokes that account's sessions everywhere. Use a dedicated staff email. |

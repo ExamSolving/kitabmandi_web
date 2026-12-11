@@ -2,7 +2,7 @@
 
 The marketing site for **KitabMandi**, the student marketplace app for buying and selling second-hand books, notes and study gear nearby.
 
-It is built with Next.js 16 (App Router), React 19, TypeScript in strict mode and Tailwind CSS 4. The whole site is available in **English and Hindi** (`/en/…` and `/hi/…`) and in **light and dark** themes. Every page is prerendered as static HTML. The only runtime dependencies are `next`, `react` and `react-dom`.
+It is built with Next.js 16 (App Router), React 19, TypeScript in strict mode and Tailwind CSS 4. The whole site is available in **English and Hindi** (`/en/…` and `/hi/…`) and in **light and dark** themes. Every public page is prerendered as static HTML. It also contains the **admin portal** at `/admin`, which manages the app's data in the shared `kitab-mandi` Firebase project (see [Admin portal](#admin-portal)).
 
 ## Quick start
 
@@ -11,7 +11,7 @@ You need Node.js 20.9 or later.
 ```bash
 cd website
 npm ci                       # install exact versions from package-lock.json
-cp .env.example .env.local   # then set NEXT_PUBLIC_SITE_URL
+cp .env.example .env.local   # then set NEXT_PUBLIC_SITE_URL (and the admin values, see below)
 npm run dev                  # http://localhost:3000 (opens /en or /hi)
 ```
 
@@ -35,6 +35,7 @@ npm run dev                  # http://localhost:3000 (opens /en or /hi)
 | `NEXT_PUBLIC_SITE_URL`      | The public origin, e.g. `https://kitabmandi.in`. Used for canonical URLs, the sitemap, robots.txt, social previews and structured data. On Vercel it falls back to the production domain. |
 | `src/config/site.ts`        | Brand name, Google Play link, publisher, support email, WhatsApp number, minimum Android version, legal "last updated" date, theme colours. Shared by both languages. |
 | `src/i18n/dictionaries/`    | Every word on the site, one file per language (see [Languages](#languages-english-and-hindi)). |
+| `NEXT_PUBLIC_FIREBASE_*`, `FIREBASE_ADMIN_*`, `ADMIN_SESSION_DAYS` | Admin portal only (see [Admin portal](#admin-portal)). The public site builds and runs without them. |
 
 `src/config/site.ts` is the single source of truth for facts. For example, changing the support email there updates the footer, the FAQ, the legal pages and the structured data in both languages.
 
@@ -88,7 +89,12 @@ src/
 │   ├── icons.svg/route.ts    Icon sprite, prerendered at build time
 │   ├── sitemap.ts · robots.ts · manifest.ts
 │   └── globals.css           Design tokens, Tailwind theme, Hindi typography, brand motifs, motion
-├── proxy.ts                  Sends "/" and other unprefixed URLs to /en or /hi
+├── app/admin/                Admin portal pages (login + portal), with their own root layout
+├── app/api/admin/            Admin API routes (session, users, listings, chats, tickets, FAQs, notifications, settings, audit log)
+├── features/admin/           Admin portal UI: shell, views, UI kit, hooks
+├── server/admin/             Server-only admin logic: auth/session, roles, Firestore data access, FCM, audit log
+├── lib/firebase/             Firebase Admin SDK (server) and client SDK (admin sign-in only)
+├── proxy.ts                  Sends "/" and other unprefixed URLs to /en or /hi; guards /admin and /api/admin
 ├── i18n/
 │   ├── config.ts             Languages, cookie name and URL helpers (safe in client components)
 │   ├── server.ts             getLocale() / getDictionary() for Server Components
@@ -157,11 +163,34 @@ public/fonts/                 Poppins Devanagari (Hindi pages)
 - nosniff, Referrer-Policy, Permissions-Policy and Cross-Origin-Opener-Policy.
 - `X-Powered-By` is disabled.
 
-The CSP is static, with no nonces, so pages stay static and cacheable on a CDN. If you add analytics or any third-party script, add its origin to the CSP first. The site has no secrets; the only environment variable is public.
+The CSP is static, with no nonces, so pages stay static and cacheable on a CDN. If you add analytics or any third-party script, add its origin to the CSP first. The public pages use no secrets. The admin portal's `FIREBASE_ADMIN_*` service-account variables are server-only secrets: keep them in `.env.local` or the host's environment settings, never in git and never with a `NEXT_PUBLIC_` prefix.
+
+## Admin portal
+
+`/admin` is a staff-only portal for running KitabMandi from the browser:
+
+- dashboard and analytics
+- users (disable, enable, delete)
+- listings (feature, edit, remove, restore)
+- chats
+- support tickets (reply)
+- Help Centre FAQs
+- push notifications
+- the app-update prompt and AdMob ads
+- an audit log
+
+It uses the same Firebase project as the app.
+
+Only accounts with a staff role can sign in:
+
+- The role is a Firebase custom claim, set with `node scripts/set-admin-claim.mjs --email <staff email>`.
+- Every page and API call re-checks the session and the role on the server.
+
+Setup, roles, what each action changes in Firestore, and troubleshooting are in **[docs/ADMIN_PORTAL.md](docs/ADMIN_PORTAL.md)**.
 
 ## Deployment
 
-- **Vercel**: import the repository, set **Root Directory** to `website`, then add `NEXT_PUBLIC_SITE_URL`.
+- **Vercel**: import the repository, set **Root Directory** to `website`, then add `NEXT_PUBLIC_SITE_URL` (and, for the admin portal, the variables listed in `.env.example`).
 - **Any Node host**: run `npm ci && npm run build && npm run start` behind HTTPS.
 - The site uses the Next.js image optimiser, so it needs a Node runtime, not a static export.
 

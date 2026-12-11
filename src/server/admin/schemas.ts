@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
-import { AUDIT_ACTIONS, LISTING_CONDITIONS, TICKET_STATUSES } from "@/types/admin";
+import { AUDIT_ACTIONS, LISTING_CONDITIONS, TICKET_STATUSES, USER_ACTIVITY_FILTERS, USER_SORTS } from "@/types/admin";
 
 /** Zod schemas for every admin API input. Nothing from the browser is used unvalidated. */
 
@@ -31,8 +31,20 @@ export const sessionLoginBody = z.object({ idToken: z.string().min(100).max(5000
 export const listUsersQuery = z.object({
   q: optionalText(120),
   status: z.enum(["all", "active", "disabled"]).default("all"),
+  sort: z.enum(USER_SORTS).default("newest"),
+  activity: z.enum(USER_ACTIVITY_FILTERS).default("any"),
   cursor,
   pageSize,
+});
+
+/** Up to 100 comma-separated uids (the rows on screen); empty = headline counts only. */
+export const usersPresenceQuery = z.object({
+  uids: z
+    .string()
+    .max(4000)
+    .optional()
+    .transform((v) => [...new Set((v ?? "").split(",").map((id) => id.trim()).filter(Boolean))])
+    .pipe(z.array(docIdSchema).max(100)),
 });
 
 export const userActionBody = z.object({

@@ -57,6 +57,7 @@ export function mapUser(snap: Snap): AdminUser {
     createdAt: tsToIso(d.createdAt),
     lastSeen: tsToIso(d.lastSeen),
     isOnline: bool(d.isOnline),
+    appOpen: typeof d.appOpen === "boolean" ? d.appOpen : null,
     pushEnabled: typeof d.fcmToken === "string" && d.fcmToken.length > 0,
     hasLocation: typeof location?.lat === "number" && typeof location?.long === "number",
     lastListingAt: tsToIso(d.lastListingAt),

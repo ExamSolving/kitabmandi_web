@@ -3,18 +3,20 @@
 import { ArrowLeft, BellRing, KeyRound, LogOut, RotateCcw, ShieldCheck, ShieldOff, Trash2, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { adminRoutes } from "@/config/admin-navigation";
-import type { AdminUser, AdminUserDetail, UserAdminAction } from "@/types/admin";
+import type { AdminUser, AdminUserDetail, UserAdminAction, UserPresence } from "@/types/admin";
 
 import { useAdminMutation, useAdminQuery } from "../hooks/use-admin-query";
+import { useNow, useUserPresence } from "../hooks/use-user-presence";
 import { adminFetch } from "../lib/admin-fetch";
 import { formatDate, formatDateTime, formatInr, formatRelative } from "../lib/format";
 import { adminLinks } from "../lib/links";
 import { useCan } from "../shell/admin-session-context";
 import { Badge } from "../ui/badge";
 import { Button, ButtonLink } from "../ui/button";
+import { LastActive } from "../ui/last-active";
 import { ConfirmDialog } from "../ui/modal";
 import { Avatar, ErrorState, IdText, KeyValueList, ListingThumb, Panel, Skeleton } from "../ui/primitives";
 import { StatusBadge, listingStatusMeta, ticketStatusMeta } from "../ui/status";
@@ -59,6 +61,10 @@ export function UserDetailView({ uid }: { uid: string }) {
   const canChats = useCan("chats:read");
   const { data, error, isLoading, refetch } = useAdminQuery<AdminUserDetail>(`/api/admin/users/${encodeURIComponent(uid)}`);
   const [dialog, setDialog] = useState<Dialog>(null);
+  // Live "last active": polled every 30 s while this page is open.
+  const presenceUids = useMemo(() => [uid], [uid]);
+  const live = useUserPresence(presenceUids);
+  const now = useNow() + live.clockOffsetMs;
 
   const action = useAdminMutation(async (input: { action: UserAdminAction; reason: string }) =>
     adminFetch<{ user: AdminUser }>(`/api/admin/users/${encodeURIComponent(uid)}`, {
@@ -86,6 +92,11 @@ export function UserDetailView({ uid }: { uid: string }) {
 
   const { user, auth } = data;
   const isStaff = Boolean(auth?.role);
+  const presence: UserPresence = live.users[user.uid] ?? {
+    lastSeen: user.lastSeen,
+    appOpen: user.appOpen,
+    isOnline: user.isOnline,
+  };
 
   const run = async (kind: UserAdminAction, reason: string) => {
     try {
@@ -112,7 +123,7 @@ export function UserDetailView({ uid }: { uid: string }) {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="font-display text-2xl font-semibold tracking-[-0.02em] text-foreground">{user.name}</h1>
-                {user.adminDisabled ? <Badge tone="error" dot>Disabled</Badge> : <Badge tone="success" dot>Active</Badge>}
+                {user.adminDisabled ? <Badge tone="error" dot>Disabled</Badge> : <Badge tone="success" dot>Enabled</Badge>}
                 {isStaff ? (
                   <Badge tone="primary">
                     <ShieldCheck aria-hidden="true" className="size-3" /> Staff · {auth?.role}
@@ -125,6 +136,9 @@ export function UserDetailView({ uid }: { uid: string }) {
               <p className="mt-1 text-xs text-subtle">
                 Joined {formatDate(user.createdAt)} · <IdText value={user.uid} />
               </p>
+              <div className="mt-2">
+                <LastActive presence={presence} now={now} compact />
+              </div>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -243,7 +257,7 @@ export function UserDetailView({ uid }: { uid: string }) {
                 { label: "Device", value: <span className="capitalize">{user.platform ?? "—"}</span> },
                 { label: "Push notifications", value: user.pushEnabled ? "Enabled" : "No token (off or never opened)" },
                 { label: "Location shared", value: user.hasLocation ? "Yes" : "No" },
-                { label: "Last seen in chat", value: user.isOnline ? "Online now" : formatRelative(user.lastSeen) },
+                { label: "Last active", value: <LastActive presence={presence} now={now} /> },
                 {
                   label: "Next listing allowed",
                   value: user.nextListingAllowedAt ? formatDateTime(user.nextListingAllowedAt) : "Now",

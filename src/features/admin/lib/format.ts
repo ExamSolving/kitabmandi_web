@@ -85,3 +85,37 @@ export function humanize(value: string): string {
   const text = value.replace(/_/g, " ").toLowerCase();
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+const dayKeyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
+const dayMonthTimeFmt = new Intl.DateTimeFormat("en-IN", {
+  timeZone: TIME_ZONE,
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+});
+const timeOnlyFmt = new Intl.DateTimeFormat("en-IN", { timeZone: TIME_ZONE, hour: "numeric", minute: "2-digit" });
+
+/**
+ * When someone was last active, at a glance (IST): "Just now", "12 min ago", "3 h 20 min ago",
+ * "Yesterday, 4:12 pm", "8 Dec, 4:12 pm", or "8 Dec 2025" for earlier years.
+ */
+export function formatLastActive(iso: string | null | undefined, now = Date.now()): string {
+  if (!iso) return "No activity yet";
+  const date = new Date(iso);
+  const t = date.getTime();
+  if (Number.isNaN(t)) return "—";
+  const minutes = Math.max(0, Math.floor((now - t) / 60_000));
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 6) return minutes % 60 ? `${hours} h ${minutes % 60} min ago` : `${hours} h ago`;
+  if (hours < 24 && dayKeyFmt.format(date) === dayKeyFmt.format(new Date(now))) return `${hours} h ago`;
+  if (dayKeyFmt.format(date) === dayKeyFmt.format(new Date(now - 86_400_000))) {
+    return `Yesterday, ${timeOnlyFmt.format(date)}`;
+  }
+  if (dayKeyFmt.format(date).slice(0, 4) === dayKeyFmt.format(new Date(now)).slice(0, 4)) {
+    return dayMonthTimeFmt.format(date);
+  }
+  return dateFmt.format(date);
+}

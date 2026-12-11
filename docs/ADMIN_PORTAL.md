@@ -142,7 +142,7 @@ The sidebar only shows the pages a role can open. The API enforces the same rule
 | --- | --- | --- |
 | **Dashboard** | Count queries on `users`, `listings`, `chats` and tickets; a 30-day sign-up/listing chart; live listings per category; the latest listings, users and tickets. Cached for 60 seconds. | — |
 | **Analytics** | Sign-ups, new listings and listings marked sold per day, week or month (IST) for 7 days, 30 days, 90 days, this year or a custom range of up to 400 days. Cached for 5 minutes. | — |
-| **Users** | `users` (search by name, email, phone or uid), Firebase Auth record, the user's listings, chats and tickets. | **Disable**: Auth `disabled`, refresh tokens revoked, `users/{uid}.adminDisabled` + `moderation`, `fcmToken` removed, live listings hidden (`status: "removed"`, `moderation.auto: "seller_disabled"`). **Enable** lifts the block and brings back the listings that were hidden by it (the app saves a fresh push token the next time the student uses it). **Reset listing limit** clears `lastListingAt`. **Delete** removes listings and their photos, chats and their photos, tickets, the profile (with `wishlist` and `notifications`), avatar files and the Auth account. |
+| **Users** | `users` (search by name, email, phone or uid; sort by newest, recently active, oldest or name; filter by activity), live last-active times, Firebase Auth record, the user's listings, chats and tickets. | **Disable**: Auth `disabled`, refresh tokens revoked, `users/{uid}.adminDisabled` + `moderation`, `fcmToken` removed, live listings hidden (`status: "removed"`, `moderation.auto: "seller_disabled"`). **Enable** lifts the block and brings back the listings that were hidden by it (the app saves a fresh push token the next time the student uses it). **Reset listing limit** clears `lastListingAt`. **Delete** removes listings and their photos, chats and their photos, tickets, the profile (with `wishlist` and `notifications`), avatar files and the Auth account. |
 | **Listings** | `listings` by status (Live, Sold, Removed, Deleted by seller, All), category and featured. | **Feature / unfeature** (`isFeatured`). **Remove** (`status: "removed"` plus `moderation.previousStatus` and a reason; optional notification to the seller). **Restore**. **Mark sold**. **Edit** title, description, price and condition (also updates the title and price shown in its chats). **Delete** the document and its photos. |
 | **Chats** | `chats` and the latest 300 messages. Opening a chat is recorded in the audit log. | **Delete** the chat, its messages and its photos. |
 | **Support tickets** | `help_support/tickets/items`. | `status`, `adminReply`, `repliedAt`, `repliedByEmail`. A reply on an open ticket moves it to In progress and, if chosen, notifies the student. |
@@ -150,6 +150,21 @@ The sidebar only shows the pages a role can open. The API enforces the same rule
 | **Notifications** | `adminBroadcasts` (history). | Writes a document to each recipient's `users/{uid}/notifications` (what the app's Notifications screen shows) and sends an FCM push on the app's `kitabmandi_high` channel. With a listing id, tapping it opens that listing. Tokens that FCM reports as unregistered are removed from `users`. |
 | **App & ads** | `app_config/android`; Remote Config parameters starting with `ads_`. | Update prompt: `latest_version`, `minimum_version`, `is_mandatory`, `update_message`, `play_store_url`. Ads: publishes a new Remote Config version (etag-checked, so it refuses to overwrite someone else's newer publish). Parameters that have conditions in the console are shown read-only. |
 | **Audit log** | `adminAuditLogs`, newest first, filterable by action. | — |
+
+### Live activity ("Last active")
+
+The app (version with `lib/core/services/presence_service.dart`) writes two fields on `users/{uid}`:
+
+- `lastSeen`: server time. It is written when the app opens or comes back to the foreground, every 2 minutes while it stays open, and when it goes to the background. The chat screen also writes it, as before.
+- `appOpen`: `true` while the app is in the foreground, and `false` once it leaves.
+
+**"Active now"** means `appOpen` is true and `lastSeen` is less than 5 minutes old. The 5-minute limit clears phones that died or lost signal.
+
+**Older app versions** only report activity when a chat is opened. For those students, "Last active" is the last chat they opened.
+
+The Users list and user pages fetch fresh activity every 30 seconds while they are open. The time labels ("12 min ago") also tick on their own between fetches. Every sort and activity filter uses a single-field order, so none of them needs a composite index.
+
+Cost: one small Firestore write every 2 minutes per student with the app open. The portal adds about one read per visible row every 30 seconds.
 
 ### Fields and collections the portal adds
 

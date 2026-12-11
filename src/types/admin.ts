@@ -31,8 +31,12 @@ export interface AdminUser {
   provider: string | null;
   platform: string | null;
   createdAt: string | null;
+  /** Last activity the app reported (opening the app, every 2 minutes while open, leaving it, chat). */
   lastSeen: string | null;
+  /** Set by the chat screen: true while a chat is open. */
   isOnline: boolean;
+  /** Set by app versions with the activity heartbeat: true while the app is in the foreground. */
+  appOpen: boolean | null;
   /** Has a push token, so pushes reach the phone. */
   pushEnabled: boolean;
   hasLocation: boolean;
@@ -72,6 +76,49 @@ export interface AdminUserDetail {
 }
 
 export type UserAdminAction = "disable" | "enable" | "revoke_sessions" | "reset_cooldown";
+
+/* ── User activity ───────────────────────────────────────────────────────── */
+
+/**
+ * "Active now" = the app reported activity within this window and has not said it went to the
+ * background. The app pings every 2 minutes while open, so 5 minutes allows for a missed ping and
+ * still clears phones that died or lost signal without saying goodbye.
+ */
+export const ACTIVE_NOW_WINDOW_MS = 5 * 60 * 1000;
+
+export const USER_SORTS = ["newest", "recent", "oldest", "name"] as const;
+export type UserSort = (typeof USER_SORTS)[number];
+
+export const USER_ACTIVITY_FILTERS = ["any", "now", "24h", "7d", "30d", "inactive30"] as const;
+export type UserActivityFilter = (typeof USER_ACTIVITY_FILTERS)[number];
+
+export interface UserPresence {
+  lastSeen: string | null;
+  appOpen: boolean | null;
+  isOnline: boolean;
+}
+
+export interface UserActivitySummary {
+  activeNow: number;
+  last24h: number;
+  last7d: number;
+}
+
+export interface UsersPresenceResponse {
+  /** Server clock, so the browser can correct for its own clock being off. */
+  now: string;
+  users: Record<string, UserPresence>;
+  summary: UserActivitySummary;
+}
+
+/** The same rule on the server (filters, counts) and in the browser (live labels). */
+export function isActiveNow(presence: UserPresence, nowMs: number): boolean {
+  if (!presence.lastSeen) return false;
+  const seen = Date.parse(presence.lastSeen);
+  if (!Number.isFinite(seen) || nowMs - seen > ACTIVE_NOW_WINDOW_MS) return false;
+  // App versions with the heartbeat report appOpen; older ones only flag isOnline inside a chat.
+  return presence.appOpen ?? presence.isOnline;
+}
 
 /* ── Listings ────────────────────────────────────────────────────────────── */
 

@@ -190,7 +190,7 @@ Setup, roles, what each action changes in Firestore, and troubleshooting are in 
 
 ## Deployment
 
-- **Vercel**: import the repository, set **Root Directory** to `website`, then add `NEXT_PUBLIC_SITE_URL` (and, for the admin portal, the variables listed in `.env.example`).
+- **Vercel**: import the repository (leave **Root Directory** at the repository root; this folder is the whole repo), then add `NEXT_PUBLIC_SITE_URL` (and, for the admin portal, the variables listed in `.env.example`).
 - **Any Node host**: run `npm ci && npm run build && npm run start` behind HTTPS.
 - The site uses the Next.js image optimiser, so it needs a Node runtime, not a static export.
 

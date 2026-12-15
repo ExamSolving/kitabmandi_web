@@ -3,8 +3,10 @@ import {
   BellRing,
   BookOpen,
   CircleHelp,
+  Flag,
   LayoutDashboard,
   LifeBuoy,
+  Megaphone,
   MessagesSquare,
   ScrollText,
   SlidersHorizontal,
@@ -23,9 +25,11 @@ export const adminRoutes = {
   listings: "/admin/listings",
   chats: "/admin/chats",
   tickets: "/admin/tickets",
+  reports: "/admin/reports",
   faqs: "/admin/faqs",
   notifications: "/admin/notifications",
   settings: "/admin/settings",
+  ads: "/admin/ads",
   auditLogs: "/admin/audit-logs",
 } as const;
 
@@ -59,6 +63,7 @@ export const adminNavigation: ReadonlyArray<{ heading: string; items: AdminNavIt
     heading: "Support",
     items: [
       { label: "Support tickets", href: adminRoutes.tickets, icon: LifeBuoy, permission: "tickets:read" },
+      { label: "Reports", href: adminRoutes.reports, icon: Flag, permission: "reports:read" },
       { label: "Help Centre FAQs", href: adminRoutes.faqs, icon: CircleHelp, permission: "content:read" },
     ],
   },
@@ -66,7 +71,8 @@ export const adminNavigation: ReadonlyArray<{ heading: string; items: AdminNavIt
     heading: "App",
     items: [
       { label: "Notifications", href: adminRoutes.notifications, icon: BellRing, permission: "notifications:send" },
-      { label: "App & ads", href: adminRoutes.settings, icon: SlidersHorizontal, permission: "settings:read" },
+      { label: "Ads", href: adminRoutes.ads, icon: Megaphone, permission: "settings:read" },
+      { label: "App update", href: adminRoutes.settings, icon: SlidersHorizontal, permission: "settings:read" },
       { label: "Audit log", href: adminRoutes.auditLogs, icon: ScrollText, permission: "audit:read" },
     ],
   },

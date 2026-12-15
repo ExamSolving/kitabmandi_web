@@ -125,11 +125,13 @@ If the Firebase **web** API key has HTTP-referrer restrictions in Google Cloud c
 | Chats: read | ✓ | ✓ | ✓ | |
 | Chats: delete | ✓ | ✓ | | |
 | Support tickets: view, reply, change status | ✓ | ✓ | ✓ | ✓ |
+| Reports: view | ✓ | ✓ | ✓ | ✓ |
+| Reports: change status, add a staff note | ✓ | ✓ | ✓ | |
 | Help Centre FAQs: view | ✓ | ✓ | ✓ | ✓ |
 | Help Centre FAQs: add / edit / delete | ✓ | ✓ | | ✓ |
 | Notifications: send to everyone or one student | ✓ | ✓ | | |
-| App & ads: view | ✓ | ✓ | | |
-| App & ads: change the update prompt, publish ad settings | ✓ | | | |
+| Ads and App update: view | ✓ | ✓ | | |
+| Ads: publish ad settings and unit ids; App update: change the prompt | ✓ | | | |
 | Audit log | ✓ | ✓ | | |
 
 The sidebar only shows the pages a role can open. The API enforces the same rules, so hiding a button is never the only protection. Staff accounts cannot be disabled or deleted from the portal; manage them with the claim script.
@@ -140,15 +142,17 @@ The sidebar only shows the pages a role can open. The API enforces the same rule
 
 | Page | Reads | Writes |
 | --- | --- | --- |
-| **Dashboard** | Count queries on `users`, `listings`, `chats` and tickets; a 30-day sign-up/listing chart; live listings per category; the latest listings, users and tickets. Cached for 60 seconds. | — |
+| **Dashboard** | Count queries on `users`, `listings`, `chats`, tickets and open reports (a banner appears when reports are waiting); a 30-day sign-up/listing chart; live listings per category; the latest listings, users and tickets. Cached for 60 seconds. | — |
 | **Analytics** | Sign-ups, new listings and listings marked sold per day, week or month (IST) for 7 days, 30 days, 90 days, this year or a custom range of up to 400 days. Cached for 5 minutes. | — |
 | **Users** | `users` (search by name, email, phone or uid; sort by newest, recently active, oldest or name; filter by activity), live last-active times, Firebase Auth record, the user's listings, chats and tickets. | **Disable**: Auth `disabled`, refresh tokens revoked, `users/{uid}.adminDisabled` + `moderation`, `fcmToken` removed, live listings hidden (`status: "removed"`, `moderation.auto: "seller_disabled"`). **Enable** lifts the block and brings back the listings that were hidden by it (the app saves a fresh push token the next time the student uses it). **Reset listing limit** clears `lastListingAt`. **Delete** removes listings and their photos, chats and their photos, tickets, the profile (with `wishlist` and `notifications`), avatar files and the Auth account. |
 | **Listings** | `listings` by status (Live, Sold, Removed, Deleted by seller, All), category and featured. | **Feature / unfeature** (`isFeatured`). **Remove** (`status: "removed"` plus `moderation.previousStatus` and a reason; optional notification to the seller). **Restore**. **Mark sold**. **Edit** title, description, price and condition (also updates the title and price shown in its chats). **Delete** the document and its photos. |
 | **Chats** | `chats` and the latest 300 messages. Opening a chat is recorded in the audit log. | **Delete** the chat, its messages and its photos. |
 | **Support tickets** | `help_support/tickets/items`. | `status`, `adminReply`, `repliedAt`, `repliedByEmail`. A reply on an open ticket moves it to In progress and, if chosen, notifies the student. |
+| **Reports** | `reports` (what students reported from the app with Report & Block), with the reporter, the reported student, how many reports that student has in total, and the listing as it is now. Filter by status, by type, or by one student (`?user=<uid>`, also linked from each user page). | `status` (`open` → `reviewing` → `resolved` / `dismissed`), `adminNote`, `resolvedAt`, `resolvedByEmail`. Nobody is notified. To act on a report, remove the listing or disable the account from its own page. |
 | **Help Centre FAQs** | `help_support/faq/categories/{name}/items`. | Add, edit and delete categories and questions (`question`, `answer`, `order`). Saving an item also cleans up the misspelt `uestion` / `nswer` keys some old items have. |
 | **Notifications** | `adminBroadcasts` (history). | Writes a document to each recipient's `users/{uid}/notifications` (what the app's Notifications screen shows) and sends an FCM push on the app's `kitabmandi_high` channel. With a listing id, tapping it opens that listing. Tokens that FCM reports as unregistered are removed from `users`. |
-| **App & ads** | `app_config/android`; Remote Config parameters starting with `ads_`. | Update prompt: `latest_version`, `minimum_version`, `is_mandatory`, `update_message`, `play_store_url`. Ads: publishes a new Remote Config version (etag-checked, so it refuses to overwrite someone else's newer publish). Parameters that have conditions in the console are shown read-only. |
+| **Ads** | Remote Config parameters starting with `ads_`, laid out by format: the master and test-ads switches; banner, interstitial, app-open and rewarded on/off with their Android and iOS ad unit ids (status per platform: Live, Test ads, No unit id, Off); banner placements; interstitial and app-open frequency caps; rewarded rewards; content rating, under-age tag and test devices. | Publishes a new Remote Config version (etag-checked, so it refuses to overwrite someone else's newer publish). Every value is validated on the server: unit ids must look like `ca-app-pub-…/…`, and numbers stay in safe ranges (`src/lib/ads-rules.ts`). **Add new settings** adds the `ads_*` parameters a newer app version reads, with the app's defaults, without touching existing values. Parameters with conditions in the console are read-only. The AdMob **App ID** is built into the app and can't be changed here. |
+| **App update** | `app_config/android`. | Update prompt: `latest_version`, `minimum_version`, `is_mandatory`, `update_message`, `play_store_url`. |
 | **Audit log** | `adminAuditLogs`, newest first, filterable by action. | — |
 
 ### Live activity ("Last active")
@@ -173,10 +177,11 @@ Cost: one small Firestore write every 2 minutes per student with the app open. T
 | `users/{uid}.adminDisabled`, `users/{uid}.moderation` | Set when an account is disabled. |
 | `listings/{id}.status = "removed"`, `listings/{id}.moderation` | A listing taken down by staff. Restorable. |
 | `help_support/tickets/items/{id}.adminReply`, `repliedAt`, `repliedByEmail` | Staff replies. |
+| `reports/{id}.status`, `adminNote`, `resolvedAt`, `resolvedByEmail` | Staff review of a report. The app creates reports; the rules let students create them but never read them. |
 | `adminAuditLogs` (new) | Audit trail. Server-only. |
 | `adminBroadcasts` (new) | Notification history. Server-only. |
 
-`firestore.rules` needs **no change**: the portal uses the Admin SDK, which bypasses rules. Keep `adminAuditLogs` and `adminBroadcasts` unmatched in the rules, so the app can never read or write them.
+The portal itself needs no rule changes: it uses the Admin SDK, which bypasses rules. Report & Block in the app does need new rules (`reports`, `users/{uid}/blocked`, and block checks on chats and messages); see the app repository's `docs/report_and_block.md`. Keep `adminAuditLogs` and `adminBroadcasts` unmatched in the rules, so the app can never read or write them.
 
 ---
 

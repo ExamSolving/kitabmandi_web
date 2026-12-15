@@ -4,6 +4,8 @@ import {
   BadgeCheck,
   BellRing,
   BookOpen,
+  ChevronRight,
+  Flag,
   LifeBuoy,
   MessagesSquare,
   RefreshCw,
@@ -21,7 +23,7 @@ import type { DashboardStats } from "@/types/admin";
 import { useAdminQuery } from "../hooks/use-admin-query";
 import { formatInr, formatRelative, formatTime } from "../lib/format";
 import { adminLinks } from "../lib/links";
-import { useAdminSession } from "../shell/admin-session-context";
+import { useAdminSession, useCan } from "../shell/admin-session-context";
 import { Button } from "../ui/button";
 import { CategoryBars, ChartCard } from "../ui/charts";
 import { Avatar, ErrorState, InlineSpinner, ListingThumb, PageHeader, Panel, Skeleton } from "../ui/primitives";
@@ -53,6 +55,7 @@ function ListPanel({ title, href, children }: { title: string; href: string; chi
 
 export function DashboardView() {
   const session = useAdminSession();
+  const canReports = useCan("reports:read");
   const { data: s, error, isLoading, isRefreshing, refetch } = useAdminQuery<DashboardStats>("/api/admin/stats");
   const loading = isLoading && !s;
   const firstName = (session.displayName ?? "").split(" ")[0];
@@ -77,6 +80,25 @@ export function DashboardView() {
 
       {!error || s ? (
         <div className="space-y-6">
+          {s && s.reports.open > 0 && canReports ? (
+            <Link
+              href={adminRoutes.reports}
+              className="flex items-center gap-3 rounded-2xl border border-error/25 bg-error-soft px-4 py-3 transition-colors hover:border-error/45"
+            >
+              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-surface text-error">
+                <Flag aria-hidden="true" className="size-4.5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-foreground">
+                  {s.reports.open === 1 ? "1 report needs review" : `${s.reports.open} reports need review`}
+                </span>
+                <span className="block text-xs text-muted">Students reported listings or people in the app.</span>
+              </span>
+              <span className="hidden items-center gap-0.5 text-sm font-medium text-error sm:inline-flex">
+                Review <ChevronRight aria-hidden="true" className="size-4" />
+              </span>
+            </Link>
+          ) : null}
           <StatGrid>
             <StatCard
               label="Registered students"

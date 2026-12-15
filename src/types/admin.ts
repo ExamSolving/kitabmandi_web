@@ -228,6 +228,61 @@ export interface AdminTicket {
   updatedAt: string | null;
 }
 
+/* ── Reports (Report & Block from the app) ───────────────────────────────── */
+
+export const REPORT_STATUSES = ["open", "reviewing", "resolved", "dismissed"] as const;
+export type ReportStatus = (typeof REPORT_STATUSES)[number];
+
+/** `chat` = a person reported from inside a conversation; `user` is reserved for profile reports. */
+export const REPORT_TARGET_TYPES = ["listing", "chat", "user"] as const;
+export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number];
+
+/** Reason codes the app sends (lib/widgets/report_sheet.dart), with the English the student saw. */
+export const REPORT_REASON_LABELS: Record<string, string> = {
+  prohibited: "Prohibited or illegal item",
+  fake: "Fake or counterfeit book",
+  scam: "Scam or fraud",
+  wrong_info: "Wrong price or details",
+  duplicate: "Duplicate or spam listing",
+  offensive: "Offensive content",
+  harassment: "Harassment or abuse",
+  spam: "Spam or unwanted messages",
+  inappropriate: "Inappropriate messages or photos",
+  fake_profile: "Fake profile",
+  other: "Something else",
+};
+
+export function reportReasonLabel(reason: string): string {
+  return REPORT_REASON_LABELS[reason] ?? (reason || "—");
+}
+
+export interface AdminReport {
+  id: string;
+  targetType: ReportTargetType;
+  targetId: string;
+  reason: string;
+  details: string;
+  status: ReportStatus;
+  platform: string | null;
+  reporterUid: string;
+  reporter: UserSummary | null;
+  reportedUid: string;
+  reported: UserSummary | null;
+  /** All reports filed against the reported person, any status. */
+  reportsAgainstUser: number;
+  listingId: string | null;
+  chatId: string | null;
+  /** Title when the report was filed (the listing may have changed or gone since). */
+  listingTitle: string | null;
+  /** The listing as it is now; null when it no longer exists or none is linked. */
+  listing: { id: string; title: string; status: ListingStatus; image: string | null } | null;
+  adminNote: string | null;
+  resolvedAt: string | null;
+  resolvedByEmail: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
 /* ── Help content (FAQs) ─────────────────────────────────────────────────── */
 
 export interface FaqItem {
@@ -291,6 +346,8 @@ export interface AdsConfigInfo {
   updateTime: string | null;
   updatedBy: string | null;
   parameters: AdsParameter[];
+  /** Parameters the current app reads that Remote Config doesn't have yet. */
+  missing: Array<{ key: string; description: string }>;
 }
 
 /* ── Dashboard & analytics ───────────────────────────────────────────────── */
@@ -322,6 +379,7 @@ export interface DashboardStats {
   };
   chats: { total: number; activeThisWeek: number };
   tickets: { open: number; inProgress: number };
+  reports: { open: number };
   categories: Array<{ name: string; active: number }>;
   series: { signups: TimeSeriesPoint[]; listings: TimeSeriesPoint[] };
   recent: { listings: AdminListing[]; users: AdminUser[]; tickets: AdminTicket[] };
@@ -361,6 +419,7 @@ export const AUDIT_ACTIONS = [
   "CHAT_DELETED",
   "TICKET_UPDATED",
   "TICKET_REPLIED",
+  "REPORT_UPDATED",
   "FAQ_CREATED",
   "FAQ_UPDATED",
   "FAQ_DELETED",

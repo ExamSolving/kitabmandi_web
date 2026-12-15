@@ -3,10 +3,12 @@ import "server-only";
 import { FieldValue } from "firebase-admin/firestore";
 import type { RemoteConfigParameter, RemoteConfigTemplate } from "firebase-admin/remote-config";
 
+import { validateAdsValue } from "@/lib/ads-rules";
 import { adminRemoteConfig } from "@/lib/firebase/admin";
 import type { AdsConfigInfo, AdsParameter, AppUpdateConfig } from "@/types/admin";
 
 import { writeAuditLog, type AuditContext } from "../audit";
+import { ADS_PARAMETER_CATALOG } from "./ads-catalog";
 import { col } from "../firestore";
 import { ApiError } from "../http";
 
@@ -106,16 +108,22 @@ function remoteConfigError(error: unknown): never {
 export async function getAdsConfig(): Promise<AdsConfigInfo> {
   try {
     const template = await adminRemoteConfig().getTemplate();
-    const parameters = Object.entries(allParameters(template))
+    const all = allParameters(template);
+    const parameters = Object.entries(all)
       .filter(([key]) => key.startsWith("ads_"))
       .map(([key, param]) => toAdsParameter(key, param))
       .sort((a, b) => a.key.localeCompare(b.key));
+    const missing = ADS_PARAMETER_CATALOG.filter((entry) => !(entry.key in all)).map((entry) => ({
+      key: entry.key,
+      description: entry.description,
+    }));
     return {
       etag: template.etag,
       versionNumber: template.version?.versionNumber ?? null,
       updateTime: template.version?.updateTime ? new Date(template.version.updateTime).toISOString() : null,
       updatedBy: template.version?.updateUser?.email ?? null,
       parameters,
+      missing,
     };
   } catch (error) {
     remoteConfigError(error);
@@ -123,15 +131,8 @@ export async function getAdsConfig(): Promise<AdsConfigInfo> {
 }
 
 function validateValue(param: AdsParameter, value: string): void {
-  if (param.valueType === "BOOLEAN" && value !== "true" && value !== "false") {
-    throw new ApiError("VALIDATION_ERROR", `${param.key} must be true or false.`);
-  }
-  if (param.valueType === "NUMBER" && (value.trim() === "" || !Number.isFinite(Number(value)))) {
-    throw new ApiError("VALIDATION_ERROR", `${param.key} must be a number.`);
-  }
-  if (/_id$/.test(param.key) && value && !/^ca-app-pub-\d{16}\/\d{10}$/.test(value)) {
-    throw new ApiError("VALIDATION_ERROR", `${param.key} must look like ca-app-pub-1234567890123456/1234567890, or be empty.`);
-  }
+  const problem = validateAdsValue(param.key, param.valueType, value);
+  if (problem) throw new ApiError("VALIDATION_ERROR", `${param.key}: ${problem}`);
 }
 
 /**
@@ -155,11 +156,16 @@ export async function updateAdsConfig(
       const param = params[key];
       if (!param) throw new ApiError("VALIDATION_ERROR", `Unknown parameter ${key}.`);
       const current = toAdsParameter(key, param);
-      validateValue(current, value);
-      if (current.value === value) continue;
+      if (current.conditional) {
+        throw new ApiError("VALIDATION_ERROR", `${key} has conditions in the Firebase console; change it there.`);
+      }
+      // Unit ids are pasted from AdMob, often with stray spaces.
+      const next = /_id$/.test(key) ? value.trim() : value;
+      validateValue(current, next);
+      if (current.value === next) continue;
       // Same object as in the template (top level or a group), so publishing picks it up.
-      param.defaultValue = { value };
-      changes[key] = { from: current.value, to: value };
+      param.defaultValue = { value: next };
+      changes[key] = { from: current.value, to: next };
     }
     if (Object.keys(changes).length === 0) return getAdsConfig();
     await rc.publishTemplate(template);
@@ -168,6 +174,43 @@ export async function updateAdsConfig(
       targetType: "remote_config",
       targetId: "ads",
       metadata: { changes },
+    });
+    return getAdsConfig();
+  } catch (error) {
+    remoteConfigError(error);
+  }
+}
+
+/**
+ * Adds the ads_* parameters the current app reads but Remote Config doesn't have yet (new
+ * placements, rewarded ads…), with the app's defaults. Existing parameters, their values and
+ * every other parameter are left exactly as they are. Etag-checked like updateAdsConfig.
+ */
+export async function addMissingAdsParameters(ctx: AuditContext, input: { etag: string }): Promise<AdsConfigInfo> {
+  try {
+    const rc = adminRemoteConfig();
+    const template = await rc.getTemplate();
+    if (template.etag !== input.etag) {
+      throw new ApiError("CONFLICT", "Remote Config changed since you opened this page. Reload and try again.");
+    }
+    const existing = allParameters(template);
+    const added: string[] = [];
+    for (const entry of ADS_PARAMETER_CATALOG) {
+      if (entry.key in existing) continue;
+      template.parameters[entry.key] = {
+        defaultValue: { value: entry.defaultValue },
+        description: entry.description,
+        valueType: entry.valueType,
+      };
+      added.push(entry.key);
+    }
+    if (added.length === 0) return getAdsConfig();
+    await rc.publishTemplate(template);
+    await writeAuditLog(ctx, {
+      action: "ADS_CONFIG_UPDATED",
+      targetType: "remote_config",
+      targetId: "ads",
+      metadata: { added },
     });
     return getAdsConfig();
   } catch (error) {

@@ -2,7 +2,15 @@ import "server-only";
 
 import { z } from "zod";
 
-import { AUDIT_ACTIONS, LISTING_CONDITIONS, TICKET_STATUSES, USER_ACTIVITY_FILTERS, USER_SORTS } from "@/types/admin";
+import {
+  AUDIT_ACTIONS,
+  LISTING_CONDITIONS,
+  REPORT_STATUSES,
+  REPORT_TARGET_TYPES,
+  TICKET_STATUSES,
+  USER_ACTIVITY_FILTERS,
+  USER_SORTS,
+} from "@/types/admin";
 
 /** Zod schemas for every admin API input. Nothing from the browser is used unvalidated. */
 
@@ -120,6 +128,25 @@ export const ticketPatchBody = z
   })
   .refine((b) => b.status !== undefined || b.reply !== undefined, "Nothing to change.");
 
+/* ── Reports ─────────────────────────────────────────────────────────────── */
+
+export const listReportsQuery = z.object({
+  status: z.enum(["all", ...REPORT_STATUSES]).default("open"),
+  type: z.enum(["all", ...REPORT_TARGET_TYPES]).default("all"),
+  /** Only reports against this student. */
+  user: docIdSchema.optional(),
+  cursor,
+  pageSize,
+});
+
+export const reportPatchBody = z
+  .object({
+    status: z.enum(REPORT_STATUSES).optional(),
+    /** Internal note for other staff; never shown to students. Empty string clears it. */
+    note: z.string().trim().max(1000).optional(),
+  })
+  .refine((b) => b.status !== undefined || b.note !== undefined, "Nothing to change.");
+
 /* ── FAQs ────────────────────────────────────────────────────────────────── */
 
 const faqQuestion = z.string().trim().min(3).max(300);
@@ -183,7 +210,11 @@ export const appConfigBody = z.object({
 
 export const adsConfigBody = z.object({
   etag: z.string().min(1).max(200),
-  values: z.record(z.string().regex(/^ads_[a-z0-9_]+$/), z.string().max(300)),
+  values: z.record(z.string().regex(/^ads_[a-z0-9_]+$/), z.string().max(1000)),
+});
+
+export const adsAddMissingBody = z.object({
+  etag: z.string().min(1).max(200),
 });
 
 /* ── Analytics & audit ───────────────────────────────────────────────────── */

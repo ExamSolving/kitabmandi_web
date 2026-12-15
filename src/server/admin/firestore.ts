@@ -28,6 +28,8 @@ export const COLLECTIONS = {
   chats: "chats",
   appConfig: "app_config",
   helpSupport: "help_support",
+  /** Report & Block: students create reports (create-only rule); only the portal reads them. */
+  reports: "reports",
   /** Server-only (Admin SDK). No client rule exists, so app users can never read or write it. */
   adminAuditLogs: "adminAuditLogs",
   /** Server-only log of notifications sent from the portal. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, BellRing, KeyRound, LogOut, RotateCcw, ShieldCheck, ShieldOff, Trash2, UserCheck } from "lucide-react";
+import { ArrowLeft, BellRing, Flag, KeyRound, LogOut, RotateCcw, ShieldCheck, ShieldOff, Trash2, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -58,6 +58,7 @@ export function UserDetailView({ uid }: { uid: string }) {
   const canWrite = useCan("users:write");
   const canDelete = useCan("users:delete");
   const canNotify = useCan("notifications:send");
+  const canReports = useCan("reports:read");
   const canChats = useCan("chats:read");
   const { data, error, isLoading, refetch } = useAdminQuery<AdminUserDetail>(`/api/admin/users/${encodeURIComponent(uid)}`);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -145,6 +146,11 @@ export function UserDetailView({ uid }: { uid: string }) {
             {canNotify ? (
               <ButtonLink href={adminLinks.notifyUser(user.uid)}>
                 <BellRing aria-hidden="true" /> Notify
+              </ButtonLink>
+            ) : null}
+            {canReports ? (
+              <ButtonLink href={adminLinks.reportsAgainst(user.uid)}>
+                <Flag aria-hidden="true" /> Reports
               </ButtonLink>
             ) : null}
             {canWrite && user.nextListingAllowedAt ? (

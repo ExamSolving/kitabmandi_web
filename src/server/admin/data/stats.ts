@@ -58,6 +58,7 @@ async function computeDashboardStats(): Promise<DashboardStats> {
     chatsWeek,
     ticketsOpen,
     ticketsInProgress,
+    reportsOpen,
     categories,
     signups,
     newListings,
@@ -82,6 +83,7 @@ async function computeDashboardStats(): Promise<DashboardStats> {
     countQuery(col("chats").where("lastMessageTime", ">=", week)),
     countQuery(ticketsCol().where("status", "==", "open")),
     countQuery(ticketsCol().where("status", "==", "in_progress")),
+    countQuery(col("reports").where("status", "==", "open")),
     Promise.all(
       LISTING_CATEGORIES.map(async (name) => ({
         name,
@@ -117,6 +119,7 @@ async function computeDashboardStats(): Promise<DashboardStats> {
     },
     chats: { total: chatsTotal, activeThisWeek: chatsWeek },
     tickets: { open: ticketsOpen, inProgress: ticketsInProgress },
+    reports: { open: reportsOpen },
     categories,
     series: { signups, listings: newListings },
     recent: {

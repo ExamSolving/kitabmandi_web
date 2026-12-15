@@ -6,16 +6,19 @@ import type {
   AdminChat,
   AdminChatMessage,
   AdminListing,
+  AdminReport,
   AdminTicket,
   AdminUser,
   AuditLogEntry,
   BroadcastRecord,
   FaqItem,
   ListingStatus,
+  ReportStatus,
+  ReportTargetType,
   TicketStatus,
   UserSummary,
 } from "@/types/admin";
-import { TICKET_STATUSES } from "@/types/admin";
+import { REPORT_STATUSES, REPORT_TARGET_TYPES, TICKET_STATUSES } from "@/types/admin";
 
 import {
   DAY_MS,
@@ -179,6 +182,38 @@ export function mapTicket(snap: Snap): AdminTicket {
     userEmail: strOrNull(d.userEmail),
     adminReply: strOrNull(d.adminReply),
     repliedAt: tsToIso(d.repliedAt),
+    createdAt: tsToIso(d.createdAt),
+    updatedAt: tsToIso(d.updatedAt),
+  };
+}
+
+/* ── Reports ─────────────────────────────────────────────────────────────── */
+
+/** Report fields only; `withReportContext` (data/reports.ts) fills in people and the listing. */
+export function mapReport(snap: Snap): AdminReport {
+  const d = data(snap);
+  const status = str(d.status, "open");
+  const targetType = str(d.targetType, "listing");
+  return {
+    id: snap.id,
+    targetType: (REPORT_TARGET_TYPES as readonly string[]).includes(targetType) ? (targetType as ReportTargetType) : "listing",
+    targetId: str(d.targetId),
+    reason: str(d.reason, "other"),
+    details: str(d.details),
+    status: (REPORT_STATUSES as readonly string[]).includes(status) ? (status as ReportStatus) : "open",
+    platform: strOrNull(d.platform),
+    reporterUid: str(d.reporterUid),
+    reporter: null,
+    reportedUid: str(d.reportedUid),
+    reported: null,
+    reportsAgainstUser: 0,
+    listingId: strOrNull(d.listingId),
+    chatId: strOrNull(d.chatId),
+    listingTitle: strOrNull(d.listingTitle),
+    listing: null,
+    adminNote: strOrNull(d.adminNote),
+    resolvedAt: tsToIso(d.resolvedAt),
+    resolvedByEmail: strOrNull(d.resolvedByEmail),
     createdAt: tsToIso(d.createdAt),
     updatedAt: tsToIso(d.updatedAt),
   };

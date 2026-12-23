@@ -24,6 +24,8 @@ export interface ListListingsParams {
   status: "all" | "active" | "sold" | "removed" | "deleted";
   category?: string;
   featured: boolean;
+  /** Complete sets only. */
+  sets?: boolean;
   pageSize: number;
   cursor?: string;
 }
@@ -64,7 +66,18 @@ export async function listListings(params: ListListingsParams): Promise<Page<Adm
     if (params.status !== "all") items = items.filter((l) => l.status === params.status);
     if (params.category) items = items.filter((l) => l.category.main === params.category);
     if (params.featured) items = items.filter((l) => l.isFeatured);
+    if (params.sets) items = items.filter((l) => l.set !== null);
     return { items: items.slice(0, SEARCH_LIMIT), nextCursor: null, pageSize: params.pageSize };
+  }
+
+  if (params.sets) {
+    // Complete sets: one equality filter (no composite index), the rest in memory.
+    const snap = await col("listings").where("isSet", "==", true).limit(500).get();
+    let items = snap.docs.map(mapListing).sort(byNewest);
+    if (params.status !== "all") items = items.filter((l) => l.status === params.status);
+    if (params.category) items = items.filter((l) => l.category.main === params.category);
+    if (params.featured) items = items.filter((l) => l.isFeatured);
+    return { items: items.slice(0, 200), nextCursor: null, pageSize: params.pageSize };
   }
 
   let query: Query = col("listings");

@@ -25,11 +25,20 @@ export function ListingsView() {
   const [status, setStatus] = useState<StatusFilter>("active");
   const [category, setCategory] = useState("");
   const [featured, setFeatured] = useState(false);
+  const [sets, setSets] = useState(false);
 
   const buildPath = useCallback(
     (cursor: string | null) =>
-      `/api/admin/listings${qs({ q, status, category, featured: featured ? "true" : undefined, cursor, pageSize: 24 })}`,
-    [q, status, category, featured],
+      `/api/admin/listings${qs({
+        q,
+        status,
+        category,
+        featured: featured ? "true" : undefined,
+        sets: sets ? "true" : undefined,
+        cursor,
+        pageSize: 24,
+      })}`,
+    [q, status, category, featured, sets],
   );
   const page = usePagedQuery<AdminListing>(buildPath);
 
@@ -51,6 +60,10 @@ export function ListingsView() {
         <label className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-muted shadow-card">
           <Switch checked={featured} onChange={setFeatured} label="Featured only" />
           Featured only
+        </label>
+        <label className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-muted shadow-card">
+          <Switch checked={sets} onChange={setSets} label="Complete sets only" />
+          Complete sets only
         </label>
       </FilterBar>
       <Tabs
@@ -130,6 +143,11 @@ function ListingCard({ listing }: { listing: AdminListing }) {
           {listing.isFeatured ? (
             <Badge tone="accent">
               <Sparkles aria-hidden="true" className="size-3" /> Featured
+            </Badge>
+          ) : null}
+          {listing.set ? (
+            <Badge tone={listing.set.complete ? "success" : "info"}>
+              {listing.set.complete ? `Complete set · ${listing.set.count}` : `Set · ${listing.set.count} books`}
             </Badge>
           ) : null}
         </div>

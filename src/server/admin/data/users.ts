@@ -26,7 +26,8 @@ import { cached, invalidateCache } from "../cache";
 import { col, countQuery, DAY_MS, getManyByIds, paginate, ticketsCol, tsToIso, tsToMillis } from "../firestore";
 import { ApiError } from "../http";
 import { deleteFilesByPrefix, deleteFilesByUrl } from "../storage";
-import { mapChat, mapListing, mapTicket, mapUser } from "./mappers";
+import { mapChat, mapExam, mapListing, mapTicket, mapUser } from "./mappers";
+import { listUserRequests } from "./requests";
 
 export interface ListUsersParams {
   q?: string;
@@ -234,11 +235,12 @@ export async function getUserDetail(uid: string): Promise<AdminUserDetail | null
   const userSnap = await col("users").doc(uid).get();
   if (!userSnap.exists) return null;
 
-  const [auth, listingsSnap, chatsSnap, ticketsSnap] = await Promise.all([
+  const [auth, listingsSnap, chatsSnap, ticketsSnap, requests] = await Promise.all([
     getAuthRecord(uid),
     col("listings").where("seller.uid", "==", uid).limit(200).get(),
     col("chats").where("participants", "array-contains", uid).limit(100).get(),
     ticketsCol().where("userId", "==", uid).limit(50).get(),
+    listUserRequests(uid),
   ]);
 
   const listings = listingsSnap.docs
@@ -257,7 +259,18 @@ export async function getUserDetail(uid: string): Promise<AdminUserDetail | null
     .map(mapTicket)
     .sort((a, b) => (b.createdAt ?? "").localeCompare(a.createdAt ?? ""));
 
-  return { user: mapUser(userSnap), auth, listingCounts, listings, chats, tickets };
+  // "My Class / My Exam": the exams they count down to, by name.
+  const user = mapUser(userSnap);
+  const examIds = user.study?.examIds ?? [];
+  const examDocs = await getManyByIds(col("exams"), examIds);
+  const studyExams = examIds.flatMap((id) => {
+    const snap = examDocs.get(id);
+    if (!snap) return [];
+    const exam = mapExam(snap);
+    return [{ id: exam.id, name: exam.name, date: exam.date, endDate: exam.endDate, tentative: exam.tentative }];
+  });
+
+  return { user, auth, listingCounts, listings, chats, tickets, requests, studyExams };
 }
 
 /** Refuses actions on staff accounts and on the acting admin's own account. */

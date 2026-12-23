@@ -32,9 +32,10 @@ const TYPE_OPTIONS: Array<{ value: TypeFilter; label: string }> = [
   { value: "listing", label: "Listings" },
   { value: "chat", label: "People (from chat)" },
   { value: "user", label: "People (profile)" },
+  { value: "request", label: "Book requests" },
 ];
 
-const TYPE_LABELS: Record<ReportTargetType, string> = { listing: "Listing", chat: "Chat", user: "Profile" };
+const TYPE_LABELS: Record<ReportTargetType, string> = { listing: "Listing", chat: "Chat", user: "Profile", request: "Book request" };
 
 /** The app sends Flutter's platform name ("android", "iOS"). */
 function platformLabel(platform: string | null): string {
@@ -53,6 +54,9 @@ function subjectOf(r: AdminReport): { title: string; subtitle: string } {
   const person = r.reported?.name ?? "Unknown student";
   if (r.targetType === "listing") {
     return { title: r.listing?.title ?? r.listingTitle ?? "Deleted listing", subtitle: `Listing by ${person}` };
+  }
+  if (r.targetType === "request") {
+    return { title: r.listingTitle ?? "Book request", subtitle: `Book request by ${person}` };
   }
   return { title: person, subtitle: r.listingTitle ? `${TYPE_LABELS[r.targetType]} · about "${truncate(r.listingTitle, 40)}"` : TYPE_LABELS[r.targetType] };
 }
@@ -279,13 +283,25 @@ function ReportDialog({ report, onClose, onSaved }: { report: AdminReport; onClo
         <KeyValueList
           items={[
             {
-              label: report.targetType === "listing" ? "Seller" : "Reported person",
+              label: report.targetType === "listing" ? "Seller" : report.targetType === "request" ? "Requested by" : "Reported person",
               value: <PersonLink uid={report.reportedUid} name={report.reported?.name} photoUrl={report.reported?.photoUrl} />,
             },
             {
               label: "Reported by",
               value: <PersonLink uid={report.reporterUid} name={report.reporter?.name} photoUrl={report.reporter?.photoUrl} />,
             },
+            ...(report.targetType === "request"
+              ? [
+                  {
+                    label: "Book request",
+                    value: (
+                      <Link href={adminLinks.request(report.targetId)} onClick={onClose} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+                        <BookOpen aria-hidden="true" className="size-3.5" /> {truncate(report.listingTitle ?? "Open request", 48)}
+                      </Link>
+                    ),
+                  },
+                ]
+              : []),
             {
               label: "Listing",
               value: listingId ? (

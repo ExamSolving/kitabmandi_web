@@ -233,6 +233,39 @@ export function ListingDetailView({ id }: { id: string }) {
             <p className="text-sm leading-relaxed whitespace-pre-wrap text-foreground">{listing.description || "No description."}</p>
           </Panel>
 
+          {listing.set ? (
+            <Panel
+              title={listing.set.complete ? `Complete set · ${listing.set.count} books` : `Set of ${listing.set.count} books`}
+              description={[listing.set.name || "Put together by the seller", listing.set.session ? `Session ${listing.set.session}` : ""]
+                .filter(Boolean)
+                .join(" · ")}
+            >
+              <ul className="space-y-1.5">
+                {listing.set.items.map((item) => (
+                  <li key={`${item.title}|${item.subject}`} className="flex items-baseline gap-2 text-sm">
+                    <span aria-hidden="true" className="text-success">✓</span>
+                    <span className="text-foreground">{item.title}</span>
+                    {item.subject && item.subject.toLowerCase() !== item.title.toLowerCase() ? (
+                      <span className="text-xs text-subtle">{item.subject}</span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+              {listing.set.missing.length > 0 ? (
+                <>
+                  <p className="mt-4 text-[11px] font-semibold tracking-[0.08em] text-subtle uppercase">Not included</p>
+                  <ul className="mt-1.5 space-y-1">
+                    {listing.set.missing.map((item) => (
+                      <li key={`${item.title}|${item.subject}`} className="text-sm text-muted line-through">
+                        {item.title}
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+            </Panel>
+          ) : null}
+
           <Panel
             title="Seller"
             actions={

@@ -18,7 +18,11 @@ export async function SiteFooter() {
   const { support, publisher, legal } = siteConfig;
   const whatsapp = whatsappChatHref(dict);
 
-  const exploreLinks = mainNav.map((item) => ({ label: dict.nav.main[item.id], href: localizePath(locale, item.href) }));
+  const exploreLinks = [
+    ...mainNav.map((item) => ({ label: dict.nav.main[item.id], href: localizePath(locale, item.href) })),
+    { label: dict.exams.navLabel, href: localizePath(locale, "/exams") },
+    { label: dict.bookSets.navLabel, href: localizePath(locale, "/book-sets") },
+  ];
   const legalLinks = legalNav.map((item) => ({ label: dict.nav.legal[item.id], href: localizePath(locale, item.href) }));
 
   return (

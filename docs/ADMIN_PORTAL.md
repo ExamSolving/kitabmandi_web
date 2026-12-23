@@ -122,6 +122,8 @@ If the Firebase **web** API key has HTTP-referrer restrictions in Google Cloud c
 | Listings: view | ✓ | ✓ | ✓ | ✓ |
 | Listings: feature, edit, remove / restore, mark sold | ✓ | ✓ | ✓ | |
 | Listings: delete permanently | ✓ | ✓ | | |
+| Book requests: view (with their offers) | ✓ | ✓ | ✓ | ✓ |
+| Book requests: remove / restore | ✓ | ✓ | ✓ | |
 | Chats: read | ✓ | ✓ | ✓ | |
 | Chats: delete | ✓ | ✓ | | |
 | Support tickets: view, reply, change status | ✓ | ✓ | ✓ | ✓ |
@@ -129,7 +131,11 @@ If the Firebase **web** API key has HTTP-referrer restrictions in Google Cloud c
 | Reports: change status, add a staff note | ✓ | ✓ | ✓ | |
 | Help Centre FAQs: view | ✓ | ✓ | ✓ | ✓ |
 | Help Centre FAQs: add / edit / delete | ✓ | ✓ | | ✓ |
-| Notifications: send to everyone or one student | ✓ | ✓ | | |
+| Exam calendar: view (with follower counts) | ✓ | ✓ | ✓ | ✓ |
+| Exam calendar: add / edit / hide / delete, add default exams | ✓ | ✓ | | ✓ |
+| Book sets: view (lists, live sets, book season) | ✓ | ✓ | ✓ | ✓ |
+| Book sets: add / edit / hide / delete lists, add default lists, change book season | ✓ | ✓ | | ✓ |
+| Notifications: send to everyone, an exam's followers, a class or course, or one student | ✓ | ✓ | | |
 | Ads and App update: view | ✓ | ✓ | | |
 | Ads: publish ad settings and unit ids; App update: change the prompt | ✓ | | | |
 | Audit log | ✓ | ✓ | | |
@@ -144,13 +150,16 @@ The sidebar only shows the pages a role can open. The API enforces the same rule
 | --- | --- | --- |
 | **Dashboard** | Count queries on `users`, `listings`, `chats`, tickets and open reports (a banner appears when reports are waiting); a 30-day sign-up/listing chart; live listings per category; the latest listings, users and tickets. Cached for 60 seconds. | — |
 | **Analytics** | Sign-ups, new listings and listings marked sold per day, week or month (IST) for 7 days, 30 days, 90 days, this year or a custom range of up to 400 days. Cached for 5 minutes. | — |
-| **Users** | `users` (search by name, email, phone or uid; sort by newest, recently active, oldest or name; filter by activity), live last-active times, Firebase Auth record, the user's listings, chats and tickets. | **Disable**: Auth `disabled`, refresh tokens revoked, `users/{uid}.adminDisabled` + `moderation`, `fcmToken` removed, live listings hidden (`status: "removed"`, `moderation.auto: "seller_disabled"`). **Enable** lifts the block and brings back the listings that were hidden by it (the app saves a fresh push token the next time the student uses it). **Reset listing limit** clears `lastListingAt`. **Delete** removes listings and their photos, chats and their photos, tickets, the profile (with `wishlist` and `notifications`), avatar files and the Auth account. |
-| **Listings** | `listings` by status (Live, Sold, Removed, Deleted by seller, All), category and featured. | **Feature / unfeature** (`isFeatured`). **Remove** (`status: "removed"` plus `moderation.previousStatus` and a reason; optional notification to the seller). **Restore**. **Mark sold**. **Edit** title, description, price and condition (also updates the title and price shown in its chats). **Delete** the document and its photos. |
+| **Users** | `users` (search by name, email, phone or uid; the user page also shows **Studies**: what the student set in the app's My Class / My Exam, and the exams they count down to; sort by newest, recently active, oldest or name; filter by activity), live last-active times, Firebase Auth record, the user's listings, chats and tickets. | **Disable**: Auth `disabled`, refresh tokens revoked, `users/{uid}.adminDisabled` + `moderation`, `fcmToken` removed, live listings hidden (`status: "removed"`, `moderation.auto: "seller_disabled"`). **Enable** lifts the block and brings back the listings that were hidden by it (the app saves a fresh push token the next time the student uses it). **Reset listing limit** clears `lastListingAt`. **Delete** removes listings and their photos, chats and their photos, tickets, the profile (with `wishlist` and `notifications`), avatar files and the Auth account. |
+| **Listings** | `listings` by status (Live, Sold, Removed, Deleted by seller, All), category, featured and **Complete sets only** (`isSet == true`, newest 500, filtered in memory, so no extra index). Set listings show a “Complete set · 9” or “Set · 7 books” badge, and the listing page lists the books in the set and the standard books that are missing. | **Feature / unfeature** (`isFeatured`). **Remove** (`status: "removed"` plus `moderation.previousStatus` and a reason; optional notification to the seller). **Restore**. **Mark sold**. **Edit** title, description, price and condition (also updates the title and price shown in its chats). **Delete** the document and its photos. |
+| **Book requests** | `book_requests` (newest 1,000, cached for 20 seconds) with tabs Open, Found, Expired, Closed, Removed and All, and search by title, author, student or city. An open request past its `expiresAt` shows as Expired even before the nightly function marks it. Opening one (`?open=<id>`, also linked from user pages and reports) shows the student's details and every offer in `book_requests/{id}/offers`: **Offered** by a seller, or **Matched** by the function when a similar book was listed. | **Remove** (`status: "removed"` plus `moderation.previousStatus`, a required reason and who did it; optional notification to the student). The student then can't edit or renew it. **Restore** puts back the previous status. |
 | **Chats** | `chats` and the latest 300 messages. Opening a chat is recorded in the audit log. | **Delete** the chat, its messages and its photos. |
 | **Support tickets** | `help_support/tickets/items`. | `status`, `adminReply`, `repliedAt`, `repliedByEmail`. A reply on an open ticket moves it to In progress and, if chosen, notifies the student. |
-| **Reports** | `reports` (what students reported from the app with Report & Block), with the reporter, the reported student, how many reports that student has in total, and the listing as it is now. Filter by status, by type, or by one student (`?user=<uid>`, also linked from each user page). | `status` (`open` → `reviewing` → `resolved` / `dismissed`), `adminNote`, `resolvedAt`, `resolvedByEmail`. Nobody is notified. To act on a report, remove the listing or disable the account from its own page. |
+| **Reports** | `reports` (what students reported from the app with Report & Block: listings, chats, profiles and book requests), with the reporter, the reported student, how many reports that student has in total, and the listing as it is now. Filter by status, by type, or by one student (`?user=<uid>`, also linked from each user page). | `status` (`open` → `reviewing` → `resolved` / `dismissed`), `adminNote`, `resolvedAt`, `resolvedByEmail`. Nobody is notified. To act on a report, remove the listing or disable the account from its own page. |
 | **Help Centre FAQs** | `help_support/faq/categories/{name}/items`. | Add, edit and delete categories and questions (`question`, `answer`, `order`). Saving an item also cleans up the misspelt `uestion` / `nswer` keys some old items have. |
-| **Notifications** | `adminBroadcasts` (history). | Writes a document to each recipient's `users/{uid}/notifications` (what the app's Notifications screen shows) and sends an FCM push on the app's `kitabmandi_high` channel. With a listing id, tapping it opens that listing. Tokens that FCM reports as unregistered are removed from `users`. |
+| **Exam calendar** | `exams` (all entries), with how many students follow each one (a count query on `users.study.examIds`). Tabs: Upcoming, Finished, Hidden, All. | Add, edit, hide/show and delete entries. Each entry has a name, a Hindi name and a short name, the first and last day (`"YYYY-MM-DD"`), a tentative flag, notes, the official website, the app category (`category`), `active` and `order`. **Add default exams** creates the researched 2026–27 calendar from `src/server/admin/data/exam-defaults.ts`. It only ever creates missing ids and never overwrites them. Every change refreshes the public `/exams` page at once (cache tag `exams`). |
+| **Book sets** | `set_templates` (every book list, with how many live set listings use it: a count on `set.templateId`) and `app_config/sets`. Tabs: In the app, Hidden, All. | Add, edit, hide/show and delete **book lists**: name (+ Hindi), stream (+ Hindi), class from the app's categories, session, a notice shown to sellers and buyers (+ Hindi), the books (title, subject, core or optional; up to 40; paste “Title \| Subject \| optional” lines), `active`, `order`. **Add default lists** creates the researched CBSE (NCERT) lists for Classes 1–12 (one per stream for 11 and 12) from `src/server/admin/data/set-template-defaults.ts`; it never overwrites. **Book season** (`app_config/sets`: `mode` auto/on/off, `start`/`end` as MM-DD, India time): while it is on, the app shows the “New session, new books” card on Home and moves sets up. Every change refreshes the public `/book-sets` page at once (cache tag `set-templates`). |
+| **Notifications** | `adminBroadcasts` (history). Before an exam or class send, it shows the audience size: students, and those with push on. | Writes a document to each recipient's `users/{uid}/notifications` (what the app's Notifications screen shows) and sends an FCM push on the app's `kitabmandi_high` channel. **Audiences:** everyone with a push token; **Exam followers** (`users.study.examIds` contains the exam; linked from the Exam calendar's bell icon); **Class or course** (`users.study.focus.childId`, or `subId` for a whole board or stream); one student. With a listing id, tapping it opens that listing. Tokens that FCM reports as unregistered are removed from `users`. |
 | **Ads** | Remote Config parameters starting with `ads_`, laid out by format: the master and test-ads switches; banner, interstitial, app-open and rewarded on/off with their Android and iOS ad unit ids (status per platform: Live, Test ads, No unit id, Off); banner placements; interstitial and app-open frequency caps; rewarded rewards; content rating, under-age tag and test devices. | Publishes a new Remote Config version (etag-checked, so it refuses to overwrite someone else's newer publish). Every value is validated on the server: unit ids must look like `ca-app-pub-…/…`, and numbers stay in safe ranges (`src/lib/ads-rules.ts`). **Add new settings** adds the `ads_*` parameters a newer app version reads, with the app's defaults, without touching existing values. Parameters with conditions in the console are read-only. The AdMob **App ID** is built into the app and can't be changed here. |
 | **App update** | `app_config/android`. | Update prompt: `latest_version`, `minimum_version`, `is_mandatory`, `update_message`, `play_store_url`. |
 | **Audit log** | `adminAuditLogs`, newest first, filterable by action. | — |
@@ -179,7 +188,11 @@ Cost: one small Firestore write every 2 minutes per student with the app open. T
 | `help_support/tickets/items/{id}.adminReply`, `repliedAt`, `repliedByEmail` | Staff replies. |
 | `reports/{id}.status`, `adminNote`, `resolvedAt`, `resolvedByEmail` | Staff review of a report. The app creates reports; the rules let students create them but never read them. |
 | `adminAuditLogs` (new) | Audit trail. Server-only. |
-| `adminBroadcasts` (new) | Notification history. Server-only. |
+| `adminBroadcasts` (new) | Notification history. Server-only. Exam and class sends also store `segmentKey`. |
+| `book_requests/{id}.status = "removed"`, `book_requests/{id}.moderation` | A book request taken down by staff. Restorable. The app and the Cloud Functions create and update everything else in `book_requests` (see the app repository's `docs/book_requests.md`). |
+| `set_templates` (new) | Complete Sets book lists. The app reads active ones; the website shows them at `/book-sets`. Only the portal writes it. **Rule:** `match /set_templates/{id} { allow read: if true; allow write: if false; }` |
+| `app_config/sets` (new) | Book season. **Rule:** `match /app_config/{docId} { allow read: if true; allow write: if false; }` (also covers `app_config/android`, which the app already reads). See the app repository's `docs/complete_sets.md`. |
+| `exams` (new) | The exam calendar. The app reads active entries for its countdown and reminders, and the website shows them at `/exams`. Only the portal writes it. **Rule:** `match /exams/{examId} { allow read: if true; allow write: if false; }` (see the app repository's `docs/study_profile.md`). |
 
 The portal itself needs no rule changes: it uses the Admin SDK, which bypasses rules. Report & Block in the app does need new rules (`reports`, `users/{uid}/blocked`, and block checks on chats and messages); see the app repository's `docs/report_and_block.md`. Keep `adminAuditLogs` and `adminBroadcasts` unmatched in the rules, so the app can never read or write them.
 
@@ -242,3 +255,18 @@ These are optional improvements in the Flutter app that would make some portal a
 | "Needs a Firestore composite index" | Click the link in the message, or add the indexes from section 5. |
 | `DECODER routines::unsupported` / invalid PEM | The private key was mangled while pasting. Re-import it with the script. |
 | Signed out of the app after using the portal | Expected: signing out of the portal (or a role change) revokes that account's sessions everywhere. Use a dedicated staff email. |
+
+---
+
+## 8. Exam calendar and "My Class / My Exam"
+
+- **The app** lets students pick their class, course or exam, and up to 3 exams to follow (`users/{uid}.study`). Home then shows a countdown and books that fit them, and the app sends local reminders 30, 7 and 1 day before each exam. Details: `docs/study_profile.md` in the app repository.
+- **Categories** come from the app's `assets/data/categories.json`. The portal and the website use a generated copy, `src/config/study-taxonomy.ts`. When the app's categories change, regenerate it:
+
+  ```bash
+  node scripts/generate-study-taxonomy.mjs ../KitabMandi/assets/data/categories.json
+  ```
+
+- **Dates** are calendar days (`"2027-01-22"`). Mark a date **tentative** until the exam body announces it. The app then labels it, words its reminders as expected dates, and skips the day-before and same-day reminders. When the official date comes out, edit the entry and switch tentative off.
+- **Public page:** `/en/exams` and `/hi/exams`. Exams are grouped as board exams, entrance exams, government jobs & teaching, and college. Each card counts down in the visitor's browser, so the cached page never shows a stale number. The page is in the sitemap and linked from the footer. Without Firebase Admin credentials (local builds) it shows its "being updated" state instead of failing.
+- **Indexes:** none needed. Every query filters on a single field.

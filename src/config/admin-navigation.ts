@@ -1,9 +1,12 @@
 import {
   BarChart3,
   BellRing,
+  BookCopy,
   BookOpen,
+  CalendarClock,
   CircleHelp,
   Flag,
+  HandHelping,
   LayoutDashboard,
   LifeBuoy,
   Megaphone,
@@ -23,6 +26,7 @@ export const adminRoutes = {
   analytics: "/admin/analytics",
   users: "/admin/users",
   listings: "/admin/listings",
+  requests: "/admin/requests",
   chats: "/admin/chats",
   tickets: "/admin/tickets",
   reports: "/admin/reports",
@@ -30,6 +34,8 @@ export const adminRoutes = {
   notifications: "/admin/notifications",
   settings: "/admin/settings",
   ads: "/admin/ads",
+  exams: "/admin/exams",
+  sets: "/admin/sets",
   auditLogs: "/admin/audit-logs",
 } as const;
 
@@ -56,6 +62,7 @@ export const adminNavigation: ReadonlyArray<{ heading: string; items: AdminNavIt
     items: [
       { label: "Users", href: adminRoutes.users, icon: Users, permission: "users:read" },
       { label: "Listings", href: adminRoutes.listings, icon: BookOpen, permission: "listings:read" },
+      { label: "Book requests", href: adminRoutes.requests, icon: HandHelping, permission: "listings:read" },
       { label: "Chats", href: adminRoutes.chats, icon: MessagesSquare, permission: "chats:read" },
     ],
   },
@@ -70,6 +77,8 @@ export const adminNavigation: ReadonlyArray<{ heading: string; items: AdminNavIt
   {
     heading: "App",
     items: [
+      { label: "Exam calendar", href: adminRoutes.exams, icon: CalendarClock, permission: "content:read" },
+      { label: "Book sets", href: adminRoutes.sets, icon: BookCopy, permission: "content:read" },
       { label: "Notifications", href: adminRoutes.notifications, icon: BellRing, permission: "notifications:send" },
       { label: "Ads", href: adminRoutes.ads, icon: Megaphone, permission: "settings:read" },
       { label: "App update", href: adminRoutes.settings, icon: SlidersHorizontal, permission: "settings:read" },

@@ -5,7 +5,9 @@ import type { DocumentSnapshot } from "firebase-admin/firestore";
 import type {
   AdminChat,
   AdminChatMessage,
+  AdminExam,
   AdminListing,
+  AdminSetTemplate,
   AdminReport,
   AdminTicket,
   AdminUser,
@@ -15,10 +17,13 @@ import type {
   ListingStatus,
   ReportStatus,
   ReportTargetType,
+  StudyCategory,
+  StudyProfileInfo,
   TicketStatus,
   UserSummary,
 } from "@/types/admin";
 import { REPORT_STATUSES, REPORT_TARGET_TYPES, TICKET_STATUSES } from "@/types/admin";
+import type { ListingSetInfo, SetTemplateItem } from "@/types/sets";
 
 import {
   DAY_MS,
@@ -68,6 +73,121 @@ export function mapUser(snap: Snap): AdminUser {
       nextAllowedMs !== null && nextAllowedMs > Date.now() ? new Date(nextAllowedMs).toISOString() : null,
     adminDisabled: bool(d.adminDisabled),
     moderationReason: strOrNull(moderation?.reason),
+    study: mapStudy(d.study),
+  };
+}
+
+/* ── My Class / My Exam ──────────────────────────────────────────────────── */
+
+export function mapStudyCategory(raw: unknown): StudyCategory {
+  const r = record(raw);
+  return {
+    mainId: str(r?.mainId),
+    subId: str(r?.subId),
+    childId: str(r?.childId),
+    main: str(r?.main),
+    sub: str(r?.sub),
+    child: str(r?.child),
+  };
+}
+
+/** users/{uid}.study as written by the app; null when missing or malformed. */
+export function mapStudy(raw: unknown): StudyProfileInfo | null {
+  const r = record(raw);
+  if (!r) return null;
+  const track = r.track;
+  if (track !== "school" && track !== "college" && track !== "exam") return null;
+  const focus = mapStudyCategory(r.focus);
+  if (!focus.subId) return null;
+  return { track, focus, examIds: strArray(r.examIds).slice(0, 3), updatedAt: tsToIso(r.updatedAt) };
+}
+
+/* ── Exam calendar ───────────────────────────────────────────────────────── */
+
+export function mapExam(snap: Snap, followers: number | null = null): AdminExam {
+  const d = data(snap);
+  const date = str(d.date);
+  const endDate = strOrNull(d.endDate);
+  return {
+    id: snap.id,
+    name: str(d.name).trim(),
+    nameHi: str(d.nameHi),
+    shortName: str(d.shortName),
+    date,
+    endDate: endDate && endDate > date ? endDate : null,
+    tentative: bool(d.tentative),
+    note: str(d.note),
+    noteHi: str(d.noteHi),
+    sourceUrl: str(d.sourceUrl),
+    category: mapStudyCategory(d.category),
+    active: d.active !== false,
+    order: num(d.order),
+    createdAt: tsToIso(d.createdAt),
+    updatedAt: tsToIso(d.updatedAt),
+    updatedByEmail: strOrNull(d.updatedByEmail),
+    followers,
+  };
+}
+
+export function mapSetItems(raw: unknown, max = 40): SetTemplateItem[] {
+  if (!Array.isArray(raw)) return [];
+  const out: SetTemplateItem[] = [];
+  for (const entry of raw) {
+    const r = record(entry);
+    const title = str(r?.title).trim();
+    if (!title) continue;
+    out.push({ title, subject: str(r?.subject).trim(), core: r?.core !== false });
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+export function mapSetTemplate(snap: Snap, listings: number | null = null): AdminSetTemplate {
+  const d = data(snap);
+  return {
+    id: snap.id,
+    name: str(d.name).trim(),
+    nameHi: str(d.nameHi),
+    variant: str(d.variant),
+    variantHi: str(d.variantHi),
+    category: mapStudyCategory(d.category),
+    session: str(d.session),
+    notice: str(d.notice),
+    noticeHi: str(d.noticeHi),
+    items: mapSetItems(d.items),
+    order: num(d.order),
+    active: d.active !== false,
+    createdAt: tsToIso(d.createdAt),
+    updatedAt: tsToIso(d.updatedAt),
+    updatedByEmail: strOrNull(d.updatedByEmail),
+    listings,
+  };
+}
+
+/** listings/{id}.set (Complete Sets), or null for a single item. */
+export function mapListingSet(d: Record<string, unknown>): ListingSetInfo | null {
+  if (d.isSet !== true) return null;
+  const s = record(d.set);
+  if (!s) return null;
+  const items: SetTemplateItem[] = [];
+  for (const entry of Array.isArray(s.items) ? s.items : []) {
+    const r = record(entry);
+    const title = str(r?.title).trim();
+    if (!title) continue;
+    items.push({ title, subject: str(r?.subject).trim(), core: r?.core === true });
+    if (items.length >= 40) break;
+  }
+  if (items.length === 0) return null;
+  const missing = mapSetItems(s.missing).map(({ title, subject }) => ({ title, subject }));
+  const templateId = str(s.templateId);
+  return {
+    templateId,
+    name: str(s.name),
+    session: str(s.session),
+    items,
+    missing,
+    count: items.length,
+    complete: templateId !== "" && missing.length === 0 && items.length >= 2,
   };
 }
 
@@ -125,6 +245,7 @@ export function mapListing(snap: Snap): AdminListing {
     moderation: moderation
       ? { reason: strOrNull(moderation.reason), by: strOrNull(moderation.byEmail), at: tsToIso(moderation.at) }
       : null,
+    set: mapListingSet(d),
   };
 }
 
@@ -258,7 +379,7 @@ export function mapBroadcast(snap: Snap): BroadcastRecord {
     id: snap.id,
     title: str(d.title),
     body: str(d.body),
-    audience: d.audience === "user" ? "user" : "all",
+    audience: d.audience === "user" || d.audience === "exam" || d.audience === "segment" ? d.audience : "all",
     targetUid: strOrNull(d.targetUid),
     targetLabel: strOrNull(d.targetLabel),
     listingId: strOrNull(d.listingId),

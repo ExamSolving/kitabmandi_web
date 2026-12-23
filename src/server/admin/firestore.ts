@@ -34,6 +34,12 @@ export const COLLECTIONS = {
   adminAuditLogs: "adminAuditLogs",
   /** Server-only log of notifications sent from the portal. */
   adminBroadcasts: "adminBroadcasts",
+  /** Book Requests: students post and manage their own; the portal moderates. */
+  bookRequests: "book_requests",
+  /** Exam calendar: students read it (rule: read-only), only the portal writes it. */
+  exams: "exams",
+  /** Complete Sets: standard book list per class/course (rule: read-only), written here. */
+  setTemplates: "set_templates",
 } as const;
 
 export const SUBCOLLECTIONS = {

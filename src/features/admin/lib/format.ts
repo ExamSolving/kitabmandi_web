@@ -21,6 +21,20 @@ export function formatDate(iso: string | null | undefined): string {
   return Number.isNaN(d.getTime()) ? "—" : dateFmt.format(d);
 }
 
+const dayFmt = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
+const dayNoYearFmt = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", day: "numeric", month: "short" });
+
+/** A calendar day ("2027-01-22") or a range of them: "22 Jan 2027", "22 Jan – 30 Jan 2027". */
+export function formatExamDays(date: string, endDate?: string | null): string {
+  const start = new Date(`${date}T00:00:00Z`);
+  if (Number.isNaN(start.getTime())) return date || "—";
+  if (!endDate) return dayFmt.format(start);
+  const end = new Date(`${endDate}T00:00:00Z`);
+  if (Number.isNaN(end.getTime())) return dayFmt.format(start);
+  const sameYear = start.getUTCFullYear() === end.getUTCFullYear();
+  return `${(sameYear ? dayNoYearFmt : dayFmt).format(start)} – ${dayFmt.format(end)}`;
+}
+
 export function formatDateTime(iso: string | null | undefined): string {
   if (!iso) return "—";
   const d = new Date(iso);

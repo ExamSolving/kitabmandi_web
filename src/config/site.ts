@@ -62,6 +62,8 @@ export type PlayStoreMedium =
   | "download"
   | "qr"
   | "cta"
+  | "exams"
+  | "sets"
   | "footer";
 
 /**

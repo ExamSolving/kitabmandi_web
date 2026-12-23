@@ -284,6 +284,50 @@ export type Dictionary = {
     terms: LegalDocument;
   };
 
+  /** The public exam calendar (/exams). {n} in daysLeft is the number of days. */
+  exams: {
+    navLabel: string;
+    metaTitle: string;
+    metaDescription: string;
+    eyebrow: string;
+    title: string;
+    intro: string;
+    sourcesNote: string;
+    groups: { boards: string; entrance: string; jobs: string; college: string };
+    tentative: string;
+    tentativeHint: string;
+    official: string;
+    daysLeft: string;
+    tomorrow: string;
+    today: string;
+    ongoing: string;
+    finished: string;
+    emptyTitle: string;
+    emptyText: string;
+    appTitle: string;
+    appText: string;
+  };
+
+  bookSets: {
+    navLabel: string;
+    metaTitle: string;
+    metaDescription: string;
+    eyebrow: string;
+    title: string;
+    intro: string;
+    sourcesNote: string;
+    jumpLabel: string;
+    /** {session} */
+    session: string;
+    /** {n} = core books */
+    books: string;
+    optional: string;
+    appTitle: string;
+    appText: string;
+    emptyTitle: string;
+    emptyText: string;
+  };
+
   notFound: {
     title: string;
     eyebrow: string;

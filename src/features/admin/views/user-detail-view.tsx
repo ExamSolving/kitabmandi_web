@@ -6,12 +6,13 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { adminRoutes } from "@/config/admin-navigation";
+import { TRACK_LABELS, studyCategoryLabel } from "@/lib/study";
 import type { AdminUser, AdminUserDetail, UserAdminAction, UserPresence } from "@/types/admin";
 
 import { useAdminMutation, useAdminQuery } from "../hooks/use-admin-query";
 import { useNow, useUserPresence } from "../hooks/use-user-presence";
 import { adminFetch } from "../lib/admin-fetch";
-import { formatDate, formatDateTime, formatInr, formatRelative } from "../lib/format";
+import { formatDate, formatDateTime, formatExamDays, formatInr, formatRelative } from "../lib/format";
 import { adminLinks } from "../lib/links";
 import { useCan } from "../shell/admin-session-context";
 import { Badge } from "../ui/badge";
@@ -216,6 +217,44 @@ export function UserDetailView({ uid }: { uid: string }) {
             )}
           </Panel>
 
+          <Panel
+            title="Book requests"
+            description={`${data.requests.filter((r) => r.status === "active").length} open · ${data.requests.filter((r) => r.status === "fulfilled").length} found`}
+            padding={false}
+          >
+            {data.requests.length === 0 ? (
+              <p className="px-5 py-8 text-center text-sm text-subtle">No book requests.</p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {data.requests.slice(0, 10).map((request) => (
+                  <li key={request.id}>
+                    <Link href={adminLinks.request(request.id)} className="flex items-center gap-3 px-5 py-3 hover:bg-surface-muted/60">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-foreground">{request.title}</p>
+                        <p className="truncate text-xs text-subtle">
+                          {request.offerCount} {request.offerCount === 1 ? "offer" : "offers"} · {formatDate(request.createdAt)}
+                        </p>
+                      </div>
+                      <Badge
+                        tone={
+                          request.status === "active"
+                            ? "success"
+                            : request.status === "fulfilled"
+                              ? "primary"
+                              : request.status === "removed"
+                                ? "error"
+                                : "neutral"
+                        }
+                      >
+                        {request.status === "active" ? "Open" : request.status === "fulfilled" ? "Found" : request.status.charAt(0).toUpperCase() + request.status.slice(1)}
+                      </Badge>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
+
           <Panel title="Conversations" description={`${data.chats.length} ${data.chats.length === 1 ? "chat" : "chats"} as buyer or seller`} padding={false}>
             {data.chats.length === 0 ? (
               <p className="px-5 py-8 text-center text-sm text-subtle">No chats.</p>
@@ -270,6 +309,40 @@ export function UserDetailView({ uid }: { uid: string }) {
                 },
               ]}
             />
+          </Panel>
+          <Panel title="Studies" description="My Class / My Exam, as set in the app.">
+            {user.study ? (
+              <KeyValueList
+                columns={1}
+                items={[
+                  { label: "Studies", value: TRACK_LABELS[user.study.track] },
+                  {
+                    label: user.study.track === "school" ? "Board & class" : user.study.track === "college" ? "Course" : "Exam",
+                    value: studyCategoryLabel(user.study.focus),
+                  },
+                  {
+                    label: "Exam countdowns",
+                    value:
+                      data.studyExams.length === 0 ? (
+                        "None"
+                      ) : (
+                        <ul className="space-y-1.5">
+                          {data.studyExams.map((exam) => (
+                            <li key={exam.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                              <span>{exam.name}</span>
+                              <span className="text-xs text-subtle">{formatExamDays(exam.date, exam.endDate)}</span>
+                              {exam.tentative ? <Badge tone="warning">Tentative</Badge> : null}
+                            </li>
+                          ))}
+                        </ul>
+                      ),
+                  },
+                  { label: "Updated", value: formatDateTime(user.study.updatedAt) },
+                ]}
+              />
+            ) : (
+              <p className="text-sm text-subtle">Not set up in the app yet.</p>
+            )}
           </Panel>
           <Panel title="Firebase account">
             {auth ? (

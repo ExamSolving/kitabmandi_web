@@ -4,7 +4,11 @@
  */
 import type { AdminRole } from "@/server/admin/auth/roles";
 
+import type { ListingSetInfo, SetSeasonConfig, SetTemplateRecord } from "./sets";
+import type { ExamRecord, StudyProfileInfo } from "./study";
+
 export type { AdminRole };
+export type { ExamRecord, StudyCategory, StudyProfileInfo, StudyTrack } from "./study";
 
 export interface Page<T> {
   items: T[];
@@ -46,6 +50,8 @@ export interface AdminUser {
   /** Disabled from the portal (sign-in blocked in Firebase Auth). */
   adminDisabled: boolean;
   moderationReason: string | null;
+  /** "My Class / My Exam" from the app, or null when the student hasn't set it up. */
+  study: StudyProfileInfo | null;
 }
 
 export interface UserSummary {
@@ -73,6 +79,10 @@ export interface AdminUserDetail {
   listings: AdminListing[];
   chats: AdminChat[];
   tickets: AdminTicket[];
+  /** Book requests the student posted, newest first. */
+  requests: AdminBookRequest[];
+  /** The exams in user.study.examIds that still exist in the calendar. */
+  studyExams: Array<Pick<ExamRecord, "id" | "name" | "date" | "endDate" | "tentative">>;
 }
 
 export type UserAdminAction = "disable" | "enable" | "revoke_sessions" | "reset_cooldown";
@@ -160,6 +170,8 @@ export interface AdminListing {
   soldAt: string | null;
   deletedAt: string | null;
   moderation: { reason: string | null; by: string | null; at: string | null } | null;
+  /** Complete set: the books inside (null for a single item). */
+  set: ListingSetInfo | null;
 }
 
 export interface AdminListingDetail {
@@ -234,7 +246,7 @@ export const REPORT_STATUSES = ["open", "reviewing", "resolved", "dismissed"] as
 export type ReportStatus = (typeof REPORT_STATUSES)[number];
 
 /** `chat` = a person reported from inside a conversation; `user` is reserved for profile reports. */
-export const REPORT_TARGET_TYPES = ["listing", "chat", "user"] as const;
+export const REPORT_TARGET_TYPES = ["listing", "chat", "user", "request"] as const;
 export type ReportTargetType = (typeof REPORT_TARGET_TYPES)[number];
 
 /** Reason codes the app sends (lib/widgets/report_sheet.dart), with the English the student saw. */
@@ -305,7 +317,8 @@ export interface BroadcastRecord {
   id: string;
   title: string;
   body: string;
-  audience: "all" | "user";
+  /** exam = students following one exam; segment = one class / course / exam category. */
+  audience: BroadcastAudience;
   targetUid: string | null;
   targetLabel: string | null;
   listingId: string | null;
@@ -318,6 +331,113 @@ export interface BroadcastRecord {
 
 export interface BroadcastResult {
   broadcast: BroadcastRecord;
+}
+
+export const BROADCAST_AUDIENCES = ["all", "user", "exam", "segment"] as const;
+export type BroadcastAudience = (typeof BROADCAST_AUDIENCES)[number];
+
+/** How many students a targeted notification would reach. */
+export interface AudienceSize {
+  students: number;
+  /** Of those, how many have push turned on (null when not counted). */
+  reachable: number | null;
+}
+
+/* ── Book requests ("I need this book") ──────────────────────────────────── */
+
+/** `expired` also covers active requests past `expiresAt` that the daily job hasn't swept yet. */
+export const REQUEST_STATUSES = ["active", "fulfilled", "closed", "expired", "removed"] as const;
+export type RequestStatus = (typeof REQUEST_STATUSES)[number];
+
+export interface AdminBookRequest {
+  id: string;
+  uid: string;
+  requester: UserSummary | null;
+  /** Name stored on the request when it was posted. */
+  userName: string;
+  title: string;
+  author: string;
+  note: string;
+  category: { main: string; sub: string; child: string };
+  /** 0 = no budget given. */
+  maxPrice: number;
+  city: string;
+  area: string;
+  status: RequestStatus;
+  offerCount: number;
+  createdAt: string | null;
+  updatedAt: string | null;
+  expiresAt: string | null;
+  fulfilledAt: string | null;
+  moderation: { reason: string; byEmail: string | null; at: string | null } | null;
+}
+
+export interface RequestOfferInfo {
+  sellerUid: string;
+  sellerName: string;
+  listingId: string;
+  listingTitle: string;
+  listingImage: string | null;
+  price: number;
+  message: string;
+  /** seller = offered by the seller; match = found by the matcher when the book was listed. */
+  source: "seller" | "match";
+  createdAt: string | null;
+}
+
+export interface AdminBookRequestDetail {
+  request: AdminBookRequest;
+  offers: RequestOfferInfo[];
+}
+
+export interface RequestsResponse {
+  items: AdminBookRequest[];
+  counts: Record<RequestStatus | "all", number>;
+  /** Only the newest 1,000 requests were looked at. */
+  truncated: boolean;
+}
+
+export type RequestAdminAction = "remove" | "restore";
+
+/* ── Exam calendar ───────────────────────────────────────────────────────── */
+
+export interface AdminExam extends ExamRecord {
+  /** Hidden from the app and the website when false. */
+  active: boolean;
+  /** Tie-breaker between exams on the same day (lower first). */
+  order: number;
+  createdAt: string | null;
+  updatedAt: string | null;
+  updatedByEmail: string | null;
+  /** Students following this exam in the app; null when it could not be counted. */
+  followers: number | null;
+}
+
+export interface ExamsResponse {
+  exams: AdminExam[];
+  /** Built-in default exams (the researched calendar) not in Firestore yet. */
+  defaultsMissing: number;
+}
+
+/* ── Book sets (Complete Sets) ───────────────────────────────────────────── */
+
+export interface AdminSetTemplate extends SetTemplateRecord {
+  /** Hidden from the app and the website when false. */
+  active: boolean;
+  createdAt: string | null;
+  updatedAt: string | null;
+  updatedByEmail: string | null;
+  /** Live set listings made from this list; null when it could not be counted. */
+  listings: number | null;
+}
+
+export interface SetTemplatesResponse {
+  templates: AdminSetTemplate[];
+  /** Built-in lists (CBSE Classes 1–12) not in Firestore yet. */
+  defaultsMissing: number;
+  season: SetSeasonConfig & { saved: boolean; updatedAt: string | null; updatedByEmail: string | null };
+  /** Live set listings in the app; null when it could not be counted. */
+  liveSets: number | null;
 }
 
 /* ── App settings ────────────────────────────────────────────────────────── */
@@ -427,6 +547,17 @@ export const AUDIT_ACTIONS = [
   "NOTIFICATION_SENT",
   "APP_CONFIG_UPDATED",
   "ADS_CONFIG_UPDATED",
+  "EXAM_CREATED",
+  "EXAM_UPDATED",
+  "EXAM_DELETED",
+  "EXAMS_SEEDED",
+  "REQUEST_REMOVED",
+  "REQUEST_RESTORED",
+  "SET_TEMPLATE_CREATED",
+  "SET_TEMPLATE_UPDATED",
+  "SET_TEMPLATE_DELETED",
+  "SET_TEMPLATES_SEEDED",
+  "SET_SEASON_UPDATED",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 

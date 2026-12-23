@@ -6,4 +6,6 @@ export const adminLinks = {
   reportsAgainst: (uid: string) => `/admin/reports?user=${encodeURIComponent(uid)}`,
   notifyUser: (uid: string) => `/admin/notifications?to=${encodeURIComponent(uid)}`,
   notifyListing: (id: string) => `/admin/notifications?listing=${encodeURIComponent(id)}`,
+  notifyExam: (examId: string) => `/admin/notifications?exam=${encodeURIComponent(examId)}`,
+  request: (id: string) => `/admin/requests?open=${encodeURIComponent(id)}`,
 } as const;

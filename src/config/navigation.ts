@@ -24,4 +24,6 @@ export const sitePages = [
   { path: "/", changeFrequency: "monthly", priority: 1 },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.4 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.4 },
+  { path: "/exams", changeFrequency: "weekly", priority: 0.7 },
+  { path: "/book-sets", changeFrequency: "weekly", priority: 0.7 },
 ] as const;

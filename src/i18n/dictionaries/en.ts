@@ -155,7 +155,7 @@ export const en: Dictionary = {
       },
       alerts: {
         title: "Alerts for new listings",
-        description: "Get notified when something new is listed, with how far away it is, so good deals don’t slip by.",
+        description: "Get notified when something new is listed nearby. Can’t find a book? Request it, and we’ll tell you when someone lists it.",
       },
       wishlist: {
         title: "Save it for later",
@@ -375,6 +375,17 @@ export const en: Dictionary = {
           "Allow location access or set your location yourself. Every listing shows its distance from you, and you can filter the feed to 1, 2, 5, 10, 25 or 50 km.",
       },
       {
+        question: "Can I sell all my books for a class together?",
+        answer:
+          "Yes. When you list a book, turn on “Selling the whole set?”. KitabMandi ticks the standard books for your class, you untick what you don’t have and add anything extra, and buyers see exactly what’s in the set. A whole set counts as one listing in your weekly limit.",
+        link: { href: "/book-sets", label: "See the book lists" },
+      },
+      {
+        question: "What if nobody has listed the book I need?",
+        answer:
+          "Post a book request from Home or from an empty search. Students near you who have the book can offer their listing, and we notify you as soon as a matching book is listed nearby. Requests stay open for 30 days, and you can renew them or mark them found.",
+      },
+      {
         question: "Which phones does KitabMandi work on?",
         answer: `KitabMandi is available on Google Play for Android phones running Android ${siteConfig.minAndroidVersion} or later.`,
       },
@@ -440,6 +451,59 @@ export const en: Dictionary = {
     englishVersion: "English version",
     privacy: privacyPolicy,
     terms: termsOfUse,
+  },
+
+  exams: {
+    navLabel: "Exam calendar",
+    metaTitle: "Exam calendar 2027: board and entrance exam dates",
+    metaDescription:
+      "Countdown to CBSE, ICSE, JEE Main, JEE Advanced, NEET, CUET, GATE, UPSC and more. Dates from official notices, with expected dates clearly marked.",
+    eyebrow: "Exam calendar",
+    title: "Exam countdown 2027",
+    intro:
+      "Dates of the board and entrance exams students prepare for, taken from official notices. Dates that are not announced yet are marked tentative.",
+    sourcesNote: "Always confirm your own schedule on the exam’s official website and on your admit card.",
+    groups: {
+      boards: "Board exams",
+      entrance: "Entrance exams",
+      jobs: "Government jobs & teaching",
+      college: "College & university",
+    },
+    tentative: "Tentative",
+    tentativeHint: "Expected date, not announced yet.",
+    official: "Official website",
+    daysLeft: "{n} days to go",
+    tomorrow: "Tomorrow",
+    today: "Today",
+    ongoing: "On now",
+    finished: "Finished",
+    emptyTitle: "The calendar is being updated",
+    emptyText: "This year’s exam dates are on their way. Check back soon, or follow your exams in the KitabMandi app.",
+    appTitle: "Count down in the app, with reminders",
+    appText:
+      "Follow up to 3 exams in KitabMandi: see the days left every time you open it, get reminders a month, a week and a day before, and find books for your exam from students nearby.",
+  },
+
+  bookSets: {
+    navLabel: "Book lists by class",
+    metaTitle: "NCERT book list 2026-27 for CBSE Classes 1–12",
+    metaDescription:
+      "Every NCERT textbook for CBSE Classes 1 to 12, stream by stream for Classes 11 and 12. Buy or sell the whole set second-hand from students near you on KitabMandi.",
+    eyebrow: "Book lists",
+    title: "Book lists for every class",
+    intro:
+      "The standard textbooks for each class, the same lists students use on KitabMandi to sell their whole set in one go. Buyers see exactly which books a set includes and which are missing.",
+    sourcesNote:
+      "Lists follow NCERT’s textbooks for the 2026-27 session. Your school may add books of its own, so check its book list before you buy.",
+    jumpLabel: "Jump to a class",
+    session: "Session {session}",
+    books: "{n} core books",
+    optional: "Optional",
+    appTitle: "Sell your whole set in one listing",
+    appText:
+      "Finished a class? List all its books as one complete set in KitabMandi; it counts as just one listing. Moving up? Find next year’s whole set from a senior nearby.",
+    emptyTitle: "Book lists are on their way",
+    emptyText: "We’re adding this year’s book lists. Check back soon, or find complete sets near you in the KitabMandi app.",
   },
 
   notFound: {
